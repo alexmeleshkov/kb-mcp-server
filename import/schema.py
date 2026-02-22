@@ -6,18 +6,19 @@
 #   - NodeLabel: string constants for FalkorDB node labels
 #   - RelType: string constants for relationship type names
 #   - *Node dataclasses: property shapes for each node type
+#   - INDEXES: list of (label, property) pairs to create indexes for
 #
 # Every property name and type here must match docs/schema.md exactly.
 # When schema.md changes, update this file in the same commit.
 #
-# ADMIN-PANEL DUPLICATE RESOLUTION (docs/schema.md section 2):
-#   features/admin-panel.md      -> FeatureNode(id="admin-panel",          type="backend")
-#   features/ui/admin-panel.md   -> FeatureNode(id="admin-panel-ui",       type="ui")
-#   features/data-visualization.md    -> FeatureNode(id="data-visualization",     type="backend")
-#   features/ui/data-visualization.md -> FeatureNode(id="data-visualization-ui",  type="ui")
-# The parser must apply the -ui suffix when a ui stem collides with a backend stem.
+# FEATURE ID COLLISION RULE (docs/schema.md section 2):
+#   features/admin-panel.md           -> FeatureNode(id="admin-panel",           type="backend")
+#   features/ui/admin-panel.md        -> FeatureNode(id="admin-panel-ui",        type="ui")
+#   features/data-visualization.md    -> FeatureNode(id="data-visualization",    type="backend")
+#   features/ui/data-visualization.md -> FeatureNode(id="data-visualization-ui", type="ui")
+#   Rule: if a ui stem collides with a backend stem, suffix the ui id with "-ui".
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 # ---------------------------------------------------------------------------
@@ -49,8 +50,22 @@ class RelType:
 
 
 # ---------------------------------------------------------------------------
+# FalkorDB indexes — created once at import time
+# ---------------------------------------------------------------------------
+
+INDEXES: list[tuple[str, str]] = [
+    (NodeLabel.PROJECT,    "id"),
+    (NodeLabel.FEATURE,    "id"),
+    (NodeLabel.TECHNOLOGY, "id"),
+    (NodeLabel.LANGUAGE,   "id"),
+    (NodeLabel.SNIPPET,    "id"),
+    (NodeLabel.CAPABILITY, "id"),
+    (NodeLabel.INSIGHT,    "id"),
+]
+
+
+# ---------------------------------------------------------------------------
 # Graph node property definitions
-# (separate from parser.py dataclasses -- these represent graph node shapes)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -64,30 +79,38 @@ class ProjectNode:
 
 @dataclass
 class FeatureNode:
-    id: str    # composite id rule: if ui stem collides with backend stem, suffix with "-ui"
+    id: str               # collision rule: ui variant gets "-ui" suffix
     name: str
-    type: str  # "backend" | "ui"
+    type: str             # "backend" | "ui"
+    description: str      # first prose paragraph after ## Overview
+    category: str         # from **Category**: field
+    technology_ids: list[str] = field(default_factory=list)  # from wiki-links in Related Technologies
 
 
 @dataclass
 class TechnologyNode:
     id: str
     name: str
-    description: str  # first paragraph from technology file, max 500 chars; empty string if absent
+    description: str      # first prose paragraph after ## Overview
+    category: str         # from **Category**: field
+    website: str          # from **Website**: field (empty string if absent)
 
 
 @dataclass
 class LanguageNode:
     id: str
     name: str
+    version: str          # from **Version**: field (empty string if absent)
 
 
 @dataclass
 class SnippetNode:
     id: str
     title: str
-    language: str    # parent language directory name
-    technology: str  # first dash-delimited token of filename stem
+    language_id: str      # parent language directory name (e.g. "python")
+    technology_id: str    # from **Technology**: field, normalized to slug
+    feature_pattern: str  # from **Feature/Pattern**: field
+    difficulty: str       # from **Difficulty**: field
     content: str
 
 
@@ -99,7 +122,10 @@ class CapabilityNode:
 
 @dataclass
 class InsightNode:
-    id: str          # format: "<project_id>/<filename-stem>"
+    id: str               # format: "<project_id>/<filename-stem>"
     title: str
+    project_id: str       # parent directory under insights/ (may differ from Project.id)
+    category: str         # from **Category**: field
+    author: str           # from **Author**: field
+    date: str             # from **Date**: field
     content: str
-    project_id: str  # parent directory name under insights/ (may differ from Project.id)
