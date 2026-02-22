@@ -43,11 +43,12 @@ The `ai-knowledge-db` repository stores knowledge about projects, features, tech
 - **Why not Neo4j:** FalkorDB is 6-10x faster, Redis-compatible, and $8.50/month self-hosted vs Neo4j's $65+/month
 - Docker image: `falkordb/falkordb:latest`
 
-### FalkorDB GraphRAG SDK
-- Python SDK specifically built for using FalkorDB with LLMs
-- Handles: document ingestion → graph, hybrid graph+vector search, LLM-optimized queries
-- GitHub: `FalkorDB/GraphRAG-SDK`
-- **Use this SDK instead of writing raw Cypher queries where possible**
+### FalkorDB Python Client (raw)
+- Thin Redis protocol wrapper, stable API: `query()`, `ro_query()`, `select_graph()`
+- Version: v1.6.0 (Feb 2026), async support
+- **We use the raw client, NOT the GraphRAG-SDK**
+- Reason: our KB is already structured data — the GraphRAG SDK is designed for unstructured documents and requires LLM API calls for ingestion (wasteful, costly, non-deterministic). Raw Cypher gives us full control.
+- FalkorDB natively supports vector indexes for hybrid graph+semantic search — this is a DB feature, no SDK needed
 
 ### MCP (Model Context Protocol)
 - Protocol by Anthropic for connecting tools to Claude agents
