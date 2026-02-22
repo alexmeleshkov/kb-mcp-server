@@ -1,4 +1,5 @@
 falkordb>=1.0.0
-mcp>=1.0.0
+mcp[cli]>=1.26.0
+redis>=5.0.0
 python-dotenv>=1.0.0
 pyyaml>=6.0
