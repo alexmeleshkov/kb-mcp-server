@@ -1,11 +1,23 @@
-# Source of truth for this schema: docs/schema.md
+# FalkorDB graph schema - node label constants and graph node dataclasses.
 #
-# DATA ISSUE (resolved in importer.py):
-# 'admin-panel' exists in both features/ (type='backend') and features/ui/ (type='ui').
-# Resolution: UI feature id is renamed to 'admin-panel-ui' when a backend feature with
-# the same id already exists. See schema.md section 6.6 and importer.py for the logic.
+# SOURCE OF TRUTH: docs/schema.md
+#
+# This file defines:
+#   - NodeLabel: string constants for FalkorDB node labels
+#   - RelType: string constants for relationship type names
+#   - *Node dataclasses: property shapes for each node type
+#
+# Every property name and type here must match docs/schema.md exactly.
+# When schema.md changes, update this file in the same commit.
+#
+# ADMIN-PANEL DUPLICATE RESOLUTION (docs/schema.md section 2):
+#   features/admin-panel.md      -> FeatureNode(id="admin-panel",          type="backend")
+#   features/ui/admin-panel.md   -> FeatureNode(id="admin-panel-ui",       type="ui")
+#   features/data-visualization.md    -> FeatureNode(id="data-visualization",     type="backend")
+#   features/ui/data-visualization.md -> FeatureNode(id="data-visualization-ui",  type="ui")
+# The parser must apply the -ui suffix when a ui stem collides with a backend stem.
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 # ---------------------------------------------------------------------------
@@ -13,13 +25,13 @@ from dataclasses import dataclass, field
 # ---------------------------------------------------------------------------
 
 class NodeLabel:
-    PROJECT = "Project"
-    FEATURE = "Feature"
+    PROJECT    = "Project"
+    FEATURE    = "Feature"
     TECHNOLOGY = "Technology"
-    LANGUAGE = "Language"
-    SNIPPET = "Snippet"
+    LANGUAGE   = "Language"
+    SNIPPET    = "Snippet"
     CAPABILITY = "Capability"
-    INSIGHT = "Insight"
+    INSIGHT    = "Insight"
 
 
 # ---------------------------------------------------------------------------
@@ -27,17 +39,18 @@ class NodeLabel:
 # ---------------------------------------------------------------------------
 
 class RelType:
-    USES = "USES"                          # (Project)-[:USES]->(Technology)
-    IMPLEMENTS = "IMPLEMENTS"              # (Project)-[:IMPLEMENTS]->(Capability)
-    MAPS_TO = "MAPS_TO"                    # (Capability)-[:MAPS_TO]->(Feature)
+    USES             = "USES"              # (Project)-[:USES]->(Technology)
+    IMPLEMENTS       = "IMPLEMENTS"        # (Project)-[:IMPLEMENTS]->(Capability)
+    MAPS_TO          = "MAPS_TO"           # (Capability)-[:MAPS_TO]->(Feature)
     IMPLEMENTED_WITH = "IMPLEMENTED_WITH"  # (Feature)-[:IMPLEMENTED_WITH]->(Technology)
-    DEMONSTRATES = "DEMONSTRATES"          # (Snippet)-[:DEMONSTRATES]->(Technology)
-    WRITTEN_IN = "WRITTEN_IN"              # (Snippet)-[:WRITTEN_IN]->(Language)
-    HAS_INSIGHT = "HAS_INSIGHT"            # (Project)-[:HAS_INSIGHT]->(Insight)
+    DEMONSTRATES     = "DEMONSTRATES"      # (Snippet)-[:DEMONSTRATES]->(Technology)
+    WRITTEN_IN       = "WRITTEN_IN"        # (Snippet)-[:WRITTEN_IN]->(Language)
+    HAS_INSIGHT      = "HAS_INSIGHT"       # (Project)-[:HAS_INSIGHT]->(Insight)
 
 
 # ---------------------------------------------------------------------------
 # Graph node property definitions
+# (separate from parser.py dataclasses -- these represent graph node shapes)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -47,44 +60,34 @@ class ProjectNode:
     description: str
     status: str
     architecture_pattern: str
-    technology_ids: list[str] = field(default_factory=list)   # -> [:USES]
-    capability_ids: list[str] = field(default_factory=list)   # -> [:IMPLEMENTS]
 
 
 @dataclass
 class FeatureNode:
-    id: str
+    id: str    # composite id rule: if ui stem collides with backend stem, suffix with "-ui"
     name: str
-    type: str                  # backend | ui
-    description: str
-    category: str
-    technology_ids: list[str] = field(default_factory=list)   # -> [:IMPLEMENTED_WITH]
+    type: str  # "backend" | "ui"
 
 
 @dataclass
 class TechnologyNode:
     id: str
     name: str
-    description: str
-    category: str
-    website: str = ""
+    description: str  # first paragraph from technology file, max 500 chars; empty string if absent
 
 
 @dataclass
 class LanguageNode:
     id: str
     name: str
-    version: str = ""
 
 
 @dataclass
 class SnippetNode:
     id: str
     title: str
-    language_id: str
-    technology_id: str
-    feature_pattern: str
-    difficulty: str
+    language: str    # parent language directory name
+    technology: str  # first dash-delimited token of filename stem
     content: str
 
 
@@ -96,26 +99,7 @@ class CapabilityNode:
 
 @dataclass
 class InsightNode:
-    id: str
+    id: str          # format: "<project_id>/<filename-stem>"
     title: str
-    project_id: str
-    category: str
-    author: str = ""
-    date: str = ""
-    content: str = ""
-
-
-# ---------------------------------------------------------------------------
-# Indexes — create before importing data
-# FalkorDB Cypher: CREATE INDEX FOR (n:Label) ON (n.property)
-# ---------------------------------------------------------------------------
-
-INDEXES: list[tuple[str, str]] = [
-    (NodeLabel.PROJECT, "id"),
-    (NodeLabel.FEATURE, "id"),
-    (NodeLabel.TECHNOLOGY, "id"),
-    (NodeLabel.LANGUAGE, "id"),
-    (NodeLabel.SNIPPET, "id"),
-    (NodeLabel.CAPABILITY, "id"),
-    (NodeLabel.INSIGHT, "id"),
-]
+    content: str
+    project_id: str  # parent directory name under insights/ (may differ from Project.id)

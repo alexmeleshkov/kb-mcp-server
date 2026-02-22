@@ -28,8 +28,8 @@ _pkg_spec = importlib.util.spec_from_file_location(
 _pkg = importlib.util.module_from_spec(_pkg_spec)
 sys.modules["import_"] = _pkg
 
-# Now execute each submodule (order matters: config before connection)
-for _stem in ("config", "connection", "parser", "verify_connection"):
+# Execute each submodule in dependency order
+for _stem in ("config", "connection", "schema", "parser", "importer", "verify_connection", "run_import"):
     _mod_name = f"import_.{_stem}"
     _spec = importlib.util.spec_from_file_location(
         _mod_name, _IMPORT_DIR / f"{_stem}.py"
