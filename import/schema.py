@@ -1,14 +1,11 @@
-# Draft — pending architect review (docs/schema.md)
+# Source of truth for this schema: docs/schema.md
 #
-# DATA ISSUE (flagged by test_parser.py):
+# DATA ISSUE (resolved in importer.py):
 # 'admin-panel' exists in both features/ (type='backend') and features/ui/ (type='ui').
-# This means a Feature node id is not unique across type boundaries.
-# Architect should decide: merge into one node with a types list, keep both with a
-# composite id (e.g. 'admin-panel-ui'), or enforce that feature ids are globally unique.
-#
-# Source of truth for this schema: CLAUDE.md > Knowledge Graph Schema
+# Resolution: UI feature id is renamed to 'admin-panel-ui' when a backend feature with
+# the same id already exists. See schema.md section 6.6 and importer.py for the logic.
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 # ---------------------------------------------------------------------------
@@ -41,7 +38,6 @@ class RelType:
 
 # ---------------------------------------------------------------------------
 # Graph node property definitions
-# (separate from parser.py dataclasses — these represent graph node shapes)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -51,13 +47,18 @@ class ProjectNode:
     description: str
     status: str
     architecture_pattern: str
+    technology_ids: list[str] = field(default_factory=list)   # -> [:USES]
+    capability_ids: list[str] = field(default_factory=list)   # -> [:IMPLEMENTS]
 
 
 @dataclass
 class FeatureNode:
     id: str
     name: str
-    type: str   # 'backend' | 'ui'
+    type: str                  # backend | ui
+    description: str
+    category: str
+    technology_ids: list[str] = field(default_factory=list)   # -> [:IMPLEMENTED_WITH]
 
 
 @dataclass
@@ -65,18 +66,25 @@ class TechnologyNode:
     id: str
     name: str
     description: str
+    category: str
+    website: str = ""
 
 
 @dataclass
 class LanguageNode:
     id: str
     name: str
+    version: str = ""
 
 
 @dataclass
 class SnippetNode:
     id: str
     title: str
+    language_id: str
+    technology_id: str
+    feature_pattern: str
+    difficulty: str
     content: str
 
 
@@ -90,5 +98,24 @@ class CapabilityNode:
 class InsightNode:
     id: str
     title: str
-    content: str
     project_id: str
+    category: str
+    author: str = ""
+    date: str = ""
+    content: str = ""
+
+
+# ---------------------------------------------------------------------------
+# Indexes — create before importing data
+# FalkorDB Cypher: CREATE INDEX FOR (n:Label) ON (n.property)
+# ---------------------------------------------------------------------------
+
+INDEXES: list[tuple[str, str]] = [
+    (NodeLabel.PROJECT, "id"),
+    (NodeLabel.FEATURE, "id"),
+    (NodeLabel.TECHNOLOGY, "id"),
+    (NodeLabel.LANGUAGE, "id"),
+    (NodeLabel.SNIPPET, "id"),
+    (NodeLabel.CAPABILITY, "id"),
+    (NodeLabel.INSIGHT, "id"),
+]
