@@ -266,6 +266,7 @@ dev-architect designs → gen-backend implements → gen-validator tests → Bas
 ## Key Rules for All Agents
 
 1. **Never modify files in `../ai-knowledge-db/`** — that is a read-only source
+2. **Never overwrite a file you didn't create** — always read it first and check git status before writing. If a file already exists and was written by another agent, append or edit only what you need to change, do not replace the whole file.
 2. **Write Python 3.11+** — use type hints, no legacy code
 3. **All code comments and docs in English**
 4. **Use GraphRAG SDK for ingestion** — don't write raw ingestion code if the SDK handles it
