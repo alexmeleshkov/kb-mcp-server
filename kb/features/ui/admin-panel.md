@@ -2,7 +2,7 @@
 
 **Category**: Interface
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react-hooks]], [[typescript]]
+**Technologies**: [[react-hooks]]
 **Backend Features**: [[admin-access]], [[conversation-history]]
 
 ---

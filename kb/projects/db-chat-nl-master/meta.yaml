@@ -33,7 +33,6 @@ technologies:
   - chartjs          # Data visualization
   - sqlalchemy       # Database ORM/query builder
   - docker           # Containerized deployment
-  - typescript       # Type-safe frontend
 
 languages:
   - python      # Backend
@@ -46,16 +45,16 @@ languages:
 
 # Core capabilities - used for matching user requirements to KB entries
 capabilities:
-  - jwt-authentication     # User login with JWT tokens
-  - conversation-crud      # Save/load chat conversations
-  - natural-language-sql   # Convert natural language to SQL queries
-  - schema-introspection   # Analyze database schema
-  - data-streaming         # Stream responses via SSE
-  - admin-panel            # Admin interface
-  - query-validation       # Validate SQL queries before execution
-  - learning-store         # Store successful queries for few-shot learning
-  - real-time-chat         # Real-time chat interface
-  - data-visualization     # Visualize query results with charts
+  - jwt-authentication                    # JWT-based user login          → authentication
+  - postgresql-conversation-crud          # Conversations stored in PG   → conversation-crud
+  - claude-natural-language-sql           # Claude converts NL to SQL     → natural-language-sql
+  - sqlalchemy-schema-introspection       # SQLAlchemy inspects DB schema → schema-introspection
+  - sse-data-streaming                    # SSE streams responses         → data-streaming
+  - react-admin-panel                     # React-based admin interface   → admin-panel
+  - python-query-validation               # Python validates SQL          → query-validation
+  - postgresql-learning-store             # Learned queries in PG         → learning-store
+  - sse-real-time-chat                    # Real-time chat via SSE        → real-time-chat
+  - chartjs-data-visualization            # Chart.js visualizes results   → data-visualization
 
 # ============================================================================
 # ARCHITECTURE

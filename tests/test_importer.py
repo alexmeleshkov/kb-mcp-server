@@ -75,10 +75,10 @@ def test_q2_project_technologies(graph) -> None:
         "RETURN collect(t.id) AS technologies"
     )
     techs = set(r.result_set[0][0])
-    # jwt-bcrypt is split into jwt + bcrypt
+    # jwt-bcrypt is split into jwt + bcrypt; typescript is a language, not a technology
     required = {
         "fastapi", "anthropic-claude", "postgresql", "react-hooks",
-        "sse", "chartjs", "sqlalchemy", "typescript", "jwt", "bcrypt",
+        "sse", "chartjs", "sqlalchemy", "jwt", "bcrypt", "docker",
     }
     assert required <= techs, f"Missing technologies: {required - techs}"
 
@@ -147,11 +147,13 @@ def test_q5_capability_feature_mapping(graph) -> None:
         "RETURN c.id AS capability, f.id AS feature ORDER BY c.id"
     )
     mapping = {row[0]: row[1] for row in r.result_set}
-    assert mapping.get("data-streaming") == "data-streaming"
-    assert mapping.get("data-visualization") == "data-visualization"
-    assert mapping.get("real-time-chat") == "real-time-chat"
-    # admin-panel capability maps to backend feature (not admin-panel-ui)
-    assert mapping.get("admin-panel") == "admin-panel"
+    # Capabilities now named <tech>-<feature> to distinguish from abstract features
+    assert mapping.get("sse-data-streaming") == "data-streaming"
+    assert mapping.get("chartjs-data-visualization") == "data-visualization"
+    assert mapping.get("sse-real-time-chat") == "real-time-chat"
+    assert mapping.get("jwt-authentication") == "authentication"
+    # react-admin-panel maps to backend feature (not admin-panel-ui)
+    assert mapping.get("react-admin-panel") == "admin-panel"
 
 
 def test_q5_maps_to_edge_count(graph) -> None:
