@@ -84,6 +84,14 @@ def get_project(project_id: str) -> dict | None:
     )
     project["capabilities"] = [row[0] for row in rc.result_set]
 
+    # Features via [:PROVIDES]
+    rf = graph.query(
+        "MATCH (p:Project {id: $id})-[:PROVIDES]->(f:Feature) "
+        "RETURN f.id ORDER BY f.id",
+        {"id": project_id},
+    )
+    project["features"] = [row[0] for row in rf.result_set]
+
     # Languages via [:WRITTEN_IN]
     rl = graph.query(
         "MATCH (proj:Project {id: $id})-[:WRITTEN_IN]->(l:Language) "
@@ -150,6 +158,13 @@ def get_feature(feature_id: str) -> dict | None:
         {"id": feature_id},
     )
     feature["technologies"] = [row[0] for row in rt.result_set]
+
+    rp = graph.query(
+        "MATCH (p:Project)-[:PROVIDES]->(f:Feature {id: $id}) "
+        "RETURN p.id, p.name ORDER BY p.id",
+        {"id": feature_id},
+    )
+    feature["projects"] = [{"id": row[0], "name": row[1]} for row in rp.result_set]
 
     return feature
 
