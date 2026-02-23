@@ -1,6 +1,7 @@
 # Authentication
 
 **Category**: Security / User Management
+**Technologies**: [[jwt]], [[oauth2]], [[api-keys]], [[bcrypt]], [[fastapi]]
 **Related Projects**: [[db-chat-nl-master]]
 
 ---

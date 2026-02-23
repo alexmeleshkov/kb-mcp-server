@@ -83,6 +83,7 @@ class ProjectNode:
     description: str
     status: str
     architecture_pattern: str
+    content: str = ""
 
 
 @dataclass
@@ -92,7 +93,8 @@ class FeatureNode:
     type: str             # "backend" | "ui"
     description: str      # first prose paragraph after ## Overview
     category: str         # from **Category**: field
-    technology_ids: list[str] = field(default_factory=list)  # from wiki-links in Related Technologies
+    technology_ids: list[str] = field(default_factory=list)  # from Technologies field
+    content: str = ""
 
 
 @dataclass
@@ -102,6 +104,7 @@ class TechnologyNode:
     description: str      # first prose paragraph after ## Overview
     category: str         # from **Category**: field
     website: str          # from **Website**: field (empty string if absent)
+    content: str = ""
 
 
 @dataclass

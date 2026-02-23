@@ -154,6 +154,7 @@ def _load_technologies(kb_root: Path) -> list[TechnologyNode]:
             description=_extract_overview_paragraph(content),
             category=_extract_field(content, "Category"),
             website=_extract_field(content, "Website"),
+            content=content,
         ))
     return nodes
 
@@ -170,9 +171,8 @@ def _load_features(kb_root: Path) -> list[FeatureNode]:
         content = md_file.read_text(encoding="utf-8")
         first_line = content.splitlines()[0].strip()
         name = first_line.lstrip("# ").strip()
-        tech_ids = _extract_wiki_links(
-            _get_section(content, "Related Technologies")
-        )
+        raw_techs = _extract_field(content, "Technologies")
+        tech_ids = [t.strip().strip("[]").lower() for t in raw_techs.split(",") if t.strip().strip("[]")] if raw_techs else []
         backend_ids.add(md_file.stem)
         nodes.append(FeatureNode(
             id=md_file.stem,
@@ -181,6 +181,7 @@ def _load_features(kb_root: Path) -> list[FeatureNode]:
             description=_extract_overview_paragraph(content),
             category=_extract_field(content, "Category"),
             technology_ids=tech_ids,
+            content=content,
         ))
 
     # UI features — apply -ui suffix on collision
@@ -200,9 +201,8 @@ def _load_features(kb_root: Path) -> list[FeatureNode]:
                     feature_id, feature_id
                 )
                 feature_id = f"{feature_id}-ui"
-            tech_ids = _extract_wiki_links(
-                _get_section(content, "Related Technologies")
-            )
+            raw_techs = _extract_field(content, "Technologies")
+            tech_ids = [t.strip().strip("[]").lower() for t in raw_techs.split(",") if t.strip().strip("[]")] if raw_techs else []
             nodes.append(FeatureNode(
                 id=feature_id,
                 name=name,
@@ -210,6 +210,7 @@ def _load_features(kb_root: Path) -> list[FeatureNode]:
                 description=_extract_overview_paragraph(content),
                 category=_extract_field(content, "Category"),
                 technology_ids=tech_ids,
+                content=content,
             ))
 
     return nodes
@@ -289,6 +290,16 @@ def _load_insights(kb_root: Path) -> list[InsightNode]:
                 content=content,
             ))
     return nodes
+
+
+def _read_project_content(proj_dir: Path) -> str:
+    """Read and concatenate architecture.md, features.md, and tech.md from a project directory."""
+    parts: list[str] = []
+    for filename in ("architecture.md", "features.md", "tech.md"):
+        md_file = proj_dir / filename
+        if md_file.is_file():
+            parts.append(md_file.read_text(encoding="utf-8"))
+    return "\n\n".join(parts)
 
 
 # ---------------------------------------------------------------------------
@@ -414,6 +425,7 @@ def import_kb(source_path: str) -> dict[str, int]:
             "id": tech.id, "name": tech.name,
             "description": tech.description,
             "category": tech.category, "website": tech.website,
+            "content": tech.content,
         })
     counts["Technology"] = len(technologies)
     logger.info("Imported %d Technology nodes", len(technologies))
@@ -425,17 +437,22 @@ def import_kb(source_path: str) -> dict[str, int]:
             "id": feat.id, "name": feat.name,
             "type": feat.type, "description": feat.description,
             "category": feat.category,
+            "content": feat.content,
         })
     counts["Feature"] = len(features)
     logger.info("Imported %d Feature nodes", len(features))
 
     # Step 5: Project nodes
     kb_data: KBData = parse_kb(source_path)
+    projects_dir = kb_root / "projects"
     for proj in kb_data.projects:
+        proj_dir = projects_dir / proj.id
+        content = _read_project_content(proj_dir) if proj_dir.is_dir() else ""
         _merge_node(graph, NodeLabel.PROJECT, {
             "id": proj.id, "name": proj.name,
             "description": proj.description, "status": proj.status,
             "architecture_pattern": proj.architecture_pattern,
+            "content": content,
         })
     counts["Project"] = len(kb_data.projects)
     logger.info("Imported %d Project nodes", len(kb_data.projects))
