@@ -77,20 +77,47 @@ def _normalize_tech_id(raw: str) -> str:
     return raw.strip().lower().replace(" ", "-")
 
 
+def _normalize_slug(raw: str) -> str:
+    """
+    Normalize a raw token to a slug: lowercase, replace spaces and '/' with '-',
+    strip non-alphanumeric/hyphen characters.
+    e.g. 'async/await' -> 'async-await', 'fetch-api' -> 'fetch-api'
+    """
+    slug = raw.strip().lower()
+    slug = slug.replace("/", "-").replace(" ", "-")
+    slug = re.sub(r"[^a-z0-9\-]", "", slug)
+    slug = re.sub(r"-+", "-", slug).strip("-")
+    return slug
+
+
 def _split_compound_tech(tech_id: str, known_ids: set[str]) -> list[str]:
     """
-    Resolve compound technology slugs like 'jwt-bcrypt'.
-    Splits on '-' and returns each part that exists as a known technology id.
-    Falls back to the full id if no parts match.
+    Resolve compound technology slugs like 'jwt-bcrypt' or 'fetch-api, async/await'.
+
+    First splits on commas (for comma-separated values), normalizes each slug,
+    then for any slug not directly known, splits on '-' and returns parts that
+    exist as known technology ids.
+    Falls back to the full normalized slug if no parts match.
     """
-    if tech_id in known_ids:
-        return [tech_id]
-    parts = tech_id.split("-")
-    matched = [p for p in parts if p in known_ids]
-    if matched:
-        return matched
-    # Neither the full id nor any part matches — return the full id (stub will be created)
-    return [tech_id]
+    # Split on commas first to handle comma-separated compound values
+    comma_parts = [p.strip() for p in tech_id.split(",") if p.strip()]
+
+    results: list[str] = []
+    for part in comma_parts:
+        normalized = _normalize_slug(part)
+        if normalized in known_ids:
+            results.append(normalized)
+            continue
+        # Try splitting on '-' to find individual known ids
+        sub_parts = normalized.split("-")
+        matched = [sp for sp in sub_parts if sp in known_ids]
+        if matched:
+            results.extend(matched)
+        else:
+            # Neither the full id nor any part matches — return normalized (stub created)
+            results.append(normalized)
+
+    return results
 
 
 # ---------------------------------------------------------------------------
@@ -219,6 +246,9 @@ def _load_snippets(kb_root: Path) -> list[SnippetNode]:
             content = md_file.read_text(encoding="utf-8")
             first_line = content.splitlines()[0].strip()
             title = first_line.lstrip("# ").strip()
+            # Skip placeholder snippets whose title uses bracket syntax
+            if "[" in title:
+                continue
             tech_raw = _extract_field(content, "Technology")
             technology_id = _normalize_tech_id(tech_raw) if tech_raw else md_file.stem.split("-")[0]
             nodes.append(SnippetNode(
@@ -366,7 +396,8 @@ def import_kb(source_path: str) -> dict[str, int]:
     for proj in kb_data.projects:
         all_capabilities.update(proj.capabilities)
     for cap_id in sorted(all_capabilities):
-        _merge_node(graph, NodeLabel.CAPABILITY, {"id": cap_id, "name": cap_id})
+        cap_name = cap_id.replace("-", " ").title()
+        _merge_node(graph, NodeLabel.CAPABILITY, {"id": cap_id, "name": cap_name})
     counts["Capability"] = len(all_capabilities)
     logger.info("Imported %d Capability nodes", len(all_capabilities))
 
@@ -375,7 +406,7 @@ def import_kb(source_path: str) -> dict[str, int]:
     for snip in snippets:
         _ensure_stub_technology(graph, snip.technology_id, tech_ids)
         _merge_node(graph, NodeLabel.SNIPPET, {
-            "id": snip.id, "title": snip.title,
+            "id": snip.id, "name": snip.title, "title": snip.title,
             "language_id": snip.language_id, "technology_id": snip.technology_id,
             "feature_pattern": snip.feature_pattern, "difficulty": snip.difficulty,
             "content": snip.content,
@@ -387,7 +418,7 @@ def import_kb(source_path: str) -> dict[str, int]:
     insights = _load_insights(kb_root)
     for ins in insights:
         _merge_node(graph, NodeLabel.INSIGHT, {
-            "id": ins.id, "title": ins.title,
+            "id": ins.id, "name": ins.title, "title": ins.title,
             "project_id": ins.project_id, "category": ins.category,
             "author": ins.author, "date": ins.date, "content": ins.content,
         })

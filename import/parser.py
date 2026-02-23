@@ -88,6 +88,11 @@ def _infer_technology_from_snippet_stem(stem: str) -> str:
     return stem.split("-")[0]
 
 
+def _is_template_path(path: Path) -> bool:
+    """Return True if any part of the path contains '_template'."""
+    return any("_template" in part for part in path.parts)
+
+
 # ---------------------------------------------------------------------------
 # Parsers
 # ---------------------------------------------------------------------------
@@ -101,7 +106,7 @@ def _parse_projects(kb_root: Path) -> list[Project]:
     for project_dir in sorted(projects_dir.iterdir()):
         if not project_dir.is_dir():
             continue
-        if project_dir.name.startswith("_"):
+        if "_template" in project_dir.name:
             continue
 
         meta_file = project_dir / "meta.yaml"
@@ -134,7 +139,7 @@ def _parse_features(kb_root: Path) -> list[Feature]:
 
     def _collect(directory: Path, feature_type: str) -> None:
         for md_file in sorted(directory.glob("*.md")):
-            if md_file.stem.startswith("_"):
+            if _is_template_path(md_file):
                 continue
             content = md_file.read_text(encoding="utf-8")
             stem = md_file.stem
@@ -161,7 +166,7 @@ def _parse_technologies(kb_root: Path) -> list[Technology]:
         return technologies
 
     for md_file in sorted(tech_dir.glob("*.md")):
-        if md_file.stem.startswith("_"):
+        if _is_template_path(md_file):
             continue
         content = md_file.read_text(encoding="utf-8")
         stem = md_file.stem
@@ -183,7 +188,7 @@ def _parse_snippets(kb_root: Path) -> list[Snippet]:
     for lang_dir in sorted(languages_dir.iterdir()):
         if not lang_dir.is_dir():
             continue
-        if lang_dir.name.startswith("_"):
+        if _is_template_path(lang_dir):
             continue
 
         snippets_dir = lang_dir / "snippets"
@@ -193,13 +198,17 @@ def _parse_snippets(kb_root: Path) -> list[Snippet]:
         language = lang_dir.name
 
         for md_file in sorted(snippets_dir.glob("*.md")):
-            if md_file.stem.startswith("_"):
+            if _is_template_path(md_file):
                 continue
             content = md_file.read_text(encoding="utf-8")
             stem = md_file.stem
+            title = _first_heading(content, _stem_to_name(stem))
+            # Skip placeholder snippets whose title uses bracket syntax
+            if "[" in title:
+                continue
             snippets.append(Snippet(
                 id=stem,
-                title=_first_heading(content, _stem_to_name(stem)),
+                title=title,
                 content=content,
                 language=language,
                 technology=_infer_technology_from_snippet_stem(stem),
