@@ -1,7 +1,7 @@
 # TypeScript - Polling Task Status with Timeout
 
 **Language**: TypeScript
-**Technology**: Fetch API, Async/Await
+**Technology**: typescript
 **Feature/Pattern**: Polling Loop, Task Status Checking, Timeout Handling
 **Difficulty**: intermediate
 

@@ -1,7 +1,7 @@
 # Python + Anthropic - Claude Tool Use with Streaming
 
 **Language**: Python
-**Technology**: Anthropic Claude API
+**Technology**: anthropic-claude
 **Feature/Pattern**: Agentic tool use with streaming responses
 **Difficulty**: advanced
 

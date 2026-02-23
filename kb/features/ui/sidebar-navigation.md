@@ -2,7 +2,7 @@
 
 **Category**: Layout
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react]], [[typescript]], [[react-hooks]]
+**Technologies**: [[react-hooks]], [[typescript]]
 **Backend Features**: [[conversation-history]], [[admin-access]]
 
 ---

@@ -2,7 +2,7 @@
 
 **Category**: Interface
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react]], [[typescript]], [[react-markdown]], [[server-sent-events]]
+**Technologies**: [[react-hooks]], [[typescript]], [[sse]]
 **Backend Features**: [[real-time-chat]], [[streaming-responses]], [[nl-to-sql]], [[clarification-system]]
 
 ---

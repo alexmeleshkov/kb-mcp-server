@@ -2,7 +2,7 @@
 
 **Category**: Visualization
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react]], [[typescript]], [[chart-js]], [[react-chartjs-2]]
+**Technologies**: [[react-hooks]], [[typescript]], [[chartjs]]
 **Backend Features**: [[query-execution]], [[nl-to-sql]]
 
 ---

@@ -1,7 +1,7 @@
 # TypeScript - Discriminated Union Types for Streaming Events
 
 **Language**: TypeScript
-**Technology**: TypeScript Type System
+**Technology**: typescript
 **Feature/Pattern**: Discriminated Unions, Type-Safe Event Handling, Tagged Unions
 **Difficulty**: intermediate
 

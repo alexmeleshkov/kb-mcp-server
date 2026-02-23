@@ -1,7 +1,7 @@
 # TypeScript - Server-Sent Events (SSE) Client with Streaming
 
 **Language**: TypeScript
-**Technology**: Fetch API, ReadableStream
+**Technology**: sse
 **Feature/Pattern**: SSE Client, Stream Processing, Event Parsing
 **Difficulty**: advanced
 

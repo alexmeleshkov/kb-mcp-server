@@ -27,7 +27,8 @@ technologies:
   - anthropic-claude # LLM for natural language to SQL
   - postgresql       # Database
   - react-hooks      # Frontend framework
-  - jwt-bcrypt       # Authentication
+  - jwt              # JWT tokens
+  - bcrypt           # Password hashing
   - sse              # Server-Sent Events for streaming
   - chartjs          # Data visualization
   - sqlalchemy       # Database ORM/query builder

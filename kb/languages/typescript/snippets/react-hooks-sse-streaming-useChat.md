@@ -1,7 +1,7 @@
 # TypeScript + React - Custom Hook for SSE Streaming Chat
 
 **Language**: TypeScript
-**Technology**: React
+**Technology**: react-hooks
 **Feature/Pattern**: SSE Streaming with React Hooks, State Management
 **Difficulty**: advanced
 

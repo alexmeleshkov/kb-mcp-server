@@ -1,7 +1,7 @@
 # TypeScript + React - Authentication Context with useAuth Hook
 
 **Language**: TypeScript
-**Technology**: React
+**Technology**: react-hooks
 **Feature/Pattern**: React Context API, Authentication State Management
 **Difficulty**: intermediate
 
