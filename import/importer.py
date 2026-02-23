@@ -18,6 +18,7 @@ from .schema import (
     NodeLabel, RelType, INDEXES,
     ProjectNode, FeatureNode, TechnologyNode, LanguageNode,
     SnippetNode, CapabilityNode, InsightNode,
+    BusinessGoalNode, PersonNode,
 )
 
 logger = logging.getLogger(__name__)
@@ -327,6 +328,54 @@ def _ensure_stub_technology(graph, tech_id: str, known_ids: set[str]) -> None:
 
 
 # ---------------------------------------------------------------------------
+# New loaders for BusinessGoal and Person
+# ---------------------------------------------------------------------------
+
+def _load_business_goals(graph, kb_data: KBData) -> int:
+    """MERGE BusinessGoal nodes, then edges to projects (IMPLEMENTED_BY) and features (REQUIRES)."""
+    project_ids = {p.id for p in kb_data.projects}
+    feature_ids_set: set[str] = set()
+    # We don't have direct access to feature ids here, so we'll attempt edges and let MATCH handle misses
+    count = 0
+    for goal in kb_data.business_goals:
+        _merge_node(graph, NodeLabel.BUSINESS_GOAL, {
+            "id": goal.id,
+            "name": goal.name,
+            "description": goal.description,
+            "status": goal.status,
+            "priority": goal.priority,
+        })
+        count += 1
+        for proj_id in goal.project_ids:
+            _merge_edge(graph, NodeLabel.BUSINESS_GOAL, goal.id,
+                        RelType.IMPLEMENTED_BY, NodeLabel.PROJECT, proj_id)
+        for feat_id in goal.feature_ids:
+            _merge_edge(graph, NodeLabel.BUSINESS_GOAL, goal.id,
+                        RelType.REQUIRES, NodeLabel.FEATURE, feat_id)
+    return count
+
+
+def _load_people(graph, kb_data: KBData) -> int:
+    """MERGE Person nodes, then KNOWS edges to technologies and OWNS edges to projects."""
+    count = 0
+    for person in kb_data.people:
+        _merge_node(graph, NodeLabel.PERSON, {
+            "id": person.id,
+            "name": person.name,
+            "role": person.role,
+            "team": person.team,
+        })
+        count += 1
+        for tech_id in person.technology_ids:
+            _merge_edge(graph, NodeLabel.PERSON, person.id,
+                        RelType.KNOWS, NodeLabel.TECHNOLOGY, tech_id)
+        for proj_id in person.project_ids:
+            _merge_edge(graph, NodeLabel.PERSON, person.id,
+                        RelType.OWNS, NodeLabel.PROJECT, proj_id)
+    return count
+
+
+# ---------------------------------------------------------------------------
 # Main import function
 # ---------------------------------------------------------------------------
 
@@ -493,5 +542,26 @@ def import_kb(source_path: str) -> dict[str, int]:
                         RelType.MAPS_TO, NodeLabel.FEATURE, cap_id)
             maps_to_count += 1
     counts["MAPS_TO"] = maps_to_count
+
+    # Step 9h: (Project)-[:WRITTEN_IN]->(Language)
+    project_written_in_count = 0
+    language_ids: set[str] = {lang.id for lang in languages}
+    for proj in kb_data.projects:
+        for lang_id in proj.language_ids:
+            if lang_id in language_ids:
+                _merge_edge(graph, NodeLabel.PROJECT, proj.id,
+                            RelType.WRITTEN_IN, NodeLabel.LANGUAGE, lang_id)
+                project_written_in_count += 1
+    counts["PROJECT_WRITTEN_IN"] = project_written_in_count
+
+    # Step 10: BusinessGoal nodes + edges
+    bg_count = _load_business_goals(graph, kb_data)
+    counts["BusinessGoal"] = bg_count
+    logger.info("Imported %d BusinessGoal nodes", bg_count)
+
+    # Step 11: Person nodes + edges
+    person_count = _load_people(graph, kb_data)
+    counts["Person"] = person_count
+    logger.info("Imported %d Person nodes", person_count)
 
     return counts

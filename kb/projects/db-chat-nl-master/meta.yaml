@@ -33,6 +33,11 @@ technologies:
   - sqlalchemy       # Database ORM/query builder
   - typescript       # Type-safe frontend
 
+languages:
+  - python      # Backend
+  - typescript  # Frontend
+  - css         # Styling
+
 # ============================================================================
 # CAPABILITIES (What the project does)
 # ============================================================================

@@ -44,7 +44,7 @@ def search_technologies(keyword: str) -> list[dict]:
 
 def get_project(project_id: str) -> dict | None:
     """
-    Return full details for a project: node properties + technologies + capabilities.
+    Return full details for a project: node properties + technologies + capabilities + languages.
 
     Returns None if the project does not exist.
     """
@@ -83,6 +83,14 @@ def get_project(project_id: str) -> dict | None:
         {"id": project_id},
     )
     project["capabilities"] = [row[0] for row in rc.result_set]
+
+    # Languages via [:WRITTEN_IN]
+    rl = graph.query(
+        "MATCH (proj:Project {id: $id})-[:WRITTEN_IN]->(l:Language) "
+        "RETURN l.id ORDER BY l.id",
+        {"id": project_id},
+    )
+    project["languages"] = [row[0] for row in rl.result_set]
 
     return project
 
@@ -225,3 +233,83 @@ def multi_hop_project_snippets(project_id: str) -> list[dict]:
         }
         for row in result.result_set
     ]
+
+
+def get_business_goal(goal_id: str) -> dict | None:
+    """
+    Return a business goal node with its related projects and features.
+
+    Returns None if the business goal does not exist.
+    """
+    graph = get_graph()
+    result = graph.query(
+        "MATCH (g:BusinessGoal {id: $goal_id}) "
+        "OPTIONAL MATCH (g)-[:IMPLEMENTED_BY]->(p:Project) "
+        "OPTIONAL MATCH (g)-[:REQUIRES]->(f:Feature) "
+        "RETURN g, collect(DISTINCT p.id) as projects, collect(DISTINCT f.id) as features",
+        {"goal_id": goal_id},
+    )
+    if not result.result_set:
+        return None
+
+    row = result.result_set[0]
+    node = row[0]
+    return {
+        "id": node.properties.get("id"),
+        "name": node.properties.get("name"),
+        "description": node.properties.get("description"),
+        "projects": row[1],
+        "features": row[2],
+    }
+
+
+def find_projects_by_language(language_id: str) -> list[dict]:
+    """
+    Return all projects written in the given language.
+
+    Returns list of {id, name, status, description}.
+    """
+    graph = get_graph()
+    result = graph.query(
+        "MATCH (p:Project)-[:WRITTEN_IN]->(l:Language {id: $language_id}) "
+        "RETURN p.id, p.name, p.status, p.description",
+        {"language_id": language_id},
+    )
+    return [
+        {
+            "id": row[0],
+            "name": row[1],
+            "status": row[2],
+            "description": row[3],
+        }
+        for row in result.result_set
+    ]
+
+
+def get_person(person_id: str) -> dict | None:
+    """
+    Return a person node with their known technologies and owned projects.
+
+    Returns None if the person does not exist.
+    """
+    graph = get_graph()
+    result = graph.query(
+        "MATCH (p:Person {id: $person_id}) "
+        "OPTIONAL MATCH (p)-[:KNOWS]->(t:Technology) "
+        "OPTIONAL MATCH (p)-[:OWNS]->(proj:Project) "
+        "RETURN p, collect(DISTINCT t.id) as technologies, collect(DISTINCT proj.id) as projects",
+        {"person_id": person_id},
+    )
+    if not result.result_set:
+        return None
+
+    row = result.result_set[0]
+    node = row[0]
+    return {
+        "id": node.properties.get("id"),
+        "name": node.properties.get("name"),
+        "role": node.properties.get("role"),
+        "email": node.properties.get("email"),
+        "technologies": row[1],
+        "projects": row[2],
+    }

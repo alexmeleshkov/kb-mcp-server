@@ -26,13 +26,15 @@ from dataclasses import dataclass, field
 # ---------------------------------------------------------------------------
 
 class NodeLabel:
-    PROJECT    = "Project"
-    FEATURE    = "Feature"
-    TECHNOLOGY = "Technology"
-    LANGUAGE   = "Language"
-    SNIPPET    = "Snippet"
-    CAPABILITY = "Capability"
-    INSIGHT    = "Insight"
+    PROJECT       = "Project"
+    FEATURE       = "Feature"
+    TECHNOLOGY    = "Technology"
+    LANGUAGE      = "Language"
+    SNIPPET       = "Snippet"
+    CAPABILITY    = "Capability"
+    INSIGHT       = "Insight"
+    BUSINESS_GOAL = "BusinessGoal"
+    PERSON        = "Person"
 
 
 # ---------------------------------------------------------------------------
@@ -47,6 +49,10 @@ class RelType:
     DEMONSTRATES     = "DEMONSTRATES"      # (Snippet)-[:DEMONSTRATES]->(Technology)
     WRITTEN_IN       = "WRITTEN_IN"        # (Snippet)-[:WRITTEN_IN]->(Language)
     HAS_INSIGHT      = "HAS_INSIGHT"       # (Project)-[:HAS_INSIGHT]->(Insight)
+    IMPLEMENTED_BY   = "IMPLEMENTED_BY"    # (BusinessGoal)-[:IMPLEMENTED_BY]->(Project)
+    REQUIRES         = "REQUIRES"          # (BusinessGoal)-[:REQUIRES]->(Feature)
+    KNOWS            = "KNOWS"             # (Person)-[:KNOWS]->(Technology)
+    OWNS             = "OWNS"              # (Person)-[:OWNS]->(Project)
 
 
 # ---------------------------------------------------------------------------
@@ -54,13 +60,15 @@ class RelType:
 # ---------------------------------------------------------------------------
 
 INDEXES: list[tuple[str, str]] = [
-    (NodeLabel.PROJECT,    "id"),
-    (NodeLabel.FEATURE,    "id"),
-    (NodeLabel.TECHNOLOGY, "id"),
-    (NodeLabel.LANGUAGE,   "id"),
-    (NodeLabel.SNIPPET,    "id"),
-    (NodeLabel.CAPABILITY, "id"),
-    (NodeLabel.INSIGHT,    "id"),
+    (NodeLabel.PROJECT,       "id"),
+    (NodeLabel.FEATURE,       "id"),
+    (NodeLabel.TECHNOLOGY,    "id"),
+    (NodeLabel.LANGUAGE,      "id"),
+    (NodeLabel.SNIPPET,       "id"),
+    (NodeLabel.CAPABILITY,    "id"),
+    (NodeLabel.INSIGHT,       "id"),
+    (NodeLabel.BUSINESS_GOAL, "id"),
+    (NodeLabel.PERSON,        "id"),
 ]
 
 
@@ -129,3 +137,20 @@ class InsightNode:
     author: str           # from **Author**: field
     date: str             # from **Date**: field
     content: str
+
+
+@dataclass
+class BusinessGoalNode:
+    id: str
+    name: str
+    description: str
+    status: str
+    priority: str
+
+
+@dataclass
+class PersonNode:
+    id: str
+    name: str
+    role: str
+    team: str

@@ -27,6 +27,7 @@ class Project:
     architecture_pattern: str
     technologies: list[str]
     capabilities: list[str]
+    language_ids: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -54,11 +55,34 @@ class Snippet:
 
 
 @dataclass
+class BusinessGoal:
+    id: str
+    name: str
+    description: str
+    status: str
+    priority: str
+    feature_ids: list[str] = field(default_factory=list)
+    project_ids: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Person:
+    id: str
+    name: str
+    role: str
+    team: str
+    technology_ids: list[str] = field(default_factory=list)
+    project_ids: list[str] = field(default_factory=list)
+
+
+@dataclass
 class KBData:
     projects: list[Project] = field(default_factory=list)
     features: list[Feature] = field(default_factory=list)
     technologies: list[Technology] = field(default_factory=list)
     snippets: list[Snippet] = field(default_factory=list)
+    business_goals: list[BusinessGoal] = field(default_factory=list)
+    people: list[Person] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -75,7 +99,7 @@ def _first_heading(text: str, fallback: str) -> str:
 
 
 def _stem_to_name(stem: str) -> str:
-    """Convert a filename stem to a human-readable name, e.g. 'jwt-bcrypt' → 'Jwt Bcrypt'."""
+    """Convert a filename stem to a human-readable name, e.g. 'jwt-bcrypt' -> 'Jwt Bcrypt'."""
     return stem.replace("-", " ").replace("_", " ").title()
 
 
@@ -91,6 +115,51 @@ def _infer_technology_from_snippet_stem(stem: str) -> str:
 def _is_template_path(path: Path) -> bool:
     """Return True if any part of the path contains '_template'."""
     return any("_template" in part for part in path.parts)
+
+
+def _extract_bold_field(text: str, field_name: str) -> str:
+    """Extract value from bold-field line: **FieldName**: value"""
+    pattern = rf"\*\*{re.escape(field_name)}\*\*:\s*(.+)"
+    m = re.search(pattern, text)
+    return m.group(1).strip() if m else ""
+
+
+def _extract_wiki_links_from_section(text: str, heading: str) -> list[str]:
+    """Extract [[slug]] wiki-link ids from a specific ## section."""
+    lines = text.splitlines()
+    in_section = False
+    section_lines: list[str] = []
+    for line in lines:
+        if re.match(rf"^##\s+{re.escape(heading)}", line):
+            in_section = True
+            continue
+        if in_section:
+            if line.startswith("## "):
+                break
+            section_lines.append(line)
+    section_text = "\n".join(section_lines)
+    return [m.lower() for m in re.findall(r"\[\[([^\]]+)\]\]", section_text)]
+
+
+def _first_paragraph(text: str) -> str:
+    """Return the first non-empty, non-heading paragraph from text."""
+    paragraph_lines: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            if paragraph_lines:
+                break
+            continue
+        if not stripped:
+            if paragraph_lines:
+                break
+            continue
+        if stripped.startswith(("-", "*", "`", ">")):
+            if paragraph_lines:
+                break
+            continue
+        paragraph_lines.append(stripped)
+    return " ".join(paragraph_lines)
 
 
 # ---------------------------------------------------------------------------
@@ -126,6 +195,7 @@ def _parse_projects(kb_root: Path) -> list[Project]:
             architecture_pattern=str(data.get("architecture_pattern", "")),
             technologies=[str(t) for t in data.get("technologies", [])],
             capabilities=[str(c) for c in data.get("capabilities", [])],
+            language_ids=[str(l) for l in data.get("languages", [])],
         ))
 
     return projects
@@ -217,6 +287,65 @@ def _parse_snippets(kb_root: Path) -> list[Snippet]:
     return snippets
 
 
+def _parse_business_goals(kb_root: Path) -> list[BusinessGoal]:
+    goals: list[BusinessGoal] = []
+    goals_dir = kb_root / "business-goals"
+    if not goals_dir.is_dir():
+        return goals
+
+    for md_file in sorted(goals_dir.glob("*.md")):
+        if _is_template_path(md_file):
+            continue
+        content = md_file.read_text(encoding="utf-8")
+        stem = md_file.stem
+        name = _first_heading(content, _stem_to_name(stem))
+        description = _first_paragraph(content)
+        status = _extract_bold_field(content, "Status")
+        priority = _extract_bold_field(content, "Priority")
+        feature_ids = _extract_wiki_links_from_section(content, "Required Features")
+        project_ids = _extract_wiki_links_from_section(content, "Implementation")
+        goals.append(BusinessGoal(
+            id=stem,
+            name=name,
+            description=description,
+            status=status,
+            priority=priority,
+            feature_ids=feature_ids,
+            project_ids=project_ids,
+        ))
+
+    return goals
+
+
+def _parse_people(kb_root: Path) -> list[Person]:
+    people: list[Person] = []
+    people_dir = kb_root / "people"
+    if not people_dir.is_dir():
+        return people
+
+    for yaml_file in sorted(people_dir.glob("*.yaml")):
+        if _is_template_path(yaml_file):
+            continue
+        raw = yaml_file.read_text(encoding="utf-8")
+        data = yaml.safe_load(raw)
+        if not isinstance(data, dict):
+            continue
+        stem = yaml_file.stem
+        expertise = data.get("expertise", {}) or {}
+        technology_ids = [str(t) for t in (expertise.get("technologies") or [])]
+        project_ids = [str(p) for p in (data.get("owns") or [])]
+        people.append(Person(
+            id=stem,
+            name=str(data.get("name", stem)),
+            role=str(data.get("role", "")),
+            team=str(data.get("team", "")),
+            technology_ids=technology_ids,
+            project_ids=project_ids,
+        ))
+
+    return people
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -229,7 +358,8 @@ def parse_kb(source_path: str) -> KBData:
         source_path: Path to the docs/kb directory of ai-knowledge-db.
 
     Returns:
-        KBData with projects, features, technologies, and snippets populated.
+        KBData with projects, features, technologies, snippets,
+        business_goals, and people populated.
     """
     kb_root = Path(source_path).resolve()
 
@@ -238,4 +368,6 @@ def parse_kb(source_path: str) -> KBData:
         features=_parse_features(kb_root),
         technologies=_parse_technologies(kb_root),
         snippets=_parse_snippets(kb_root),
+        business_goals=_parse_business_goals(kb_root),
+        people=_parse_people(kb_root),
     )

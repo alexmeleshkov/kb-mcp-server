@@ -1,0 +1,45 @@
+name: Dmytro Ryazanov
+role: Founder
+team: ScrumLaunch
+
+contact:
+  github: dmytro-ryazanov
+
+expertise:
+  technologies:
+    - anthropic-claude
+    - fastapi
+    - postgresql
+    - react-hooks
+    - typescript
+    - jwt
+    - sse
+    - docker
+
+  languages:
+    - python
+    - typescript
+
+  domains:
+    - AI/ML
+    - Full-stack
+    - Product
+
+owns:
+  - db-chat-nl-master
+
+contributes_to: []
+
+authored_insights: []
+
+specializations:
+  - LLM integration
+  - Natural language to SQL
+  - Product architecture
+
+available_for:
+  - consulting
+  - code-review
+
+joined: 2026-01-01
+updated: 2026-02-23
