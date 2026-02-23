@@ -2,7 +2,7 @@
 
 **Feature ID**: chat.realtime
 **Capability**: real-time-chat
-**Technologies**: react-hooks, sse, typescript
+**Technologies**: react-hooks, sse, typescript, fetch-api
 
 ---
 

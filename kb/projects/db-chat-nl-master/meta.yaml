@@ -32,6 +32,7 @@ technologies:
   - sse              # Server-Sent Events for streaming
   - chartjs          # Data visualization
   - sqlalchemy       # Database ORM/query builder
+  - docker           # Containerized deployment
   - typescript       # Type-safe frontend
 
 languages:
