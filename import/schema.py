@@ -51,6 +51,7 @@ class RelType:
     HAS_INSIGHT      = "HAS_INSIGHT"       # (Project)-[:HAS_INSIGHT]->(Insight)
     IMPLEMENTED_BY   = "IMPLEMENTED_BY"    # (BusinessGoal)-[:IMPLEMENTED_BY]->(Project)
     REQUIRES         = "REQUIRES"          # (BusinessGoal)-[:REQUIRES]->(Feature)
+    PROVIDES         = "PROVIDES"          # (Project)-[:PROVIDES]->(Feature)
     KNOWS            = "KNOWS"             # (Person)-[:KNOWS]->(Technology)
     OWNS             = "OWNS"              # (Person)-[:OWNS]->(Project)
 

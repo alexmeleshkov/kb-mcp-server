@@ -550,15 +550,43 @@ def import_kb(source_path: str) -> dict[str, int]:
                 break
     counts["HAS_INSIGHT"] = has_insight_count
 
-    # Step 9g: (Capability)-[:MAPS_TO]->(Feature) — exact id match
+    # Step 9g: (Capability)-[:MAPS_TO]->(Feature) — exact match, then suffix fallback
+    # e.g. "jwt-authentication" -> try "jwt-authentication", then "authentication"
     feature_ids = {f.id for f in features}
+
+    def _resolve_feature(cap_id: str) -> str | None:
+        if cap_id in feature_ids:
+            return cap_id
+        parts = cap_id.split("-")
+        for i in range(1, len(parts)):
+            candidate = "-".join(parts[i:])
+            if candidate in feature_ids:
+                return candidate
+        return None
+
+    cap_to_feature: dict[str, str] = {}
     maps_to_count = 0
     for cap_id in all_capabilities:
-        if cap_id in feature_ids:
+        feat_id = _resolve_feature(cap_id)
+        if feat_id:
+            cap_to_feature[cap_id] = feat_id
             _merge_edge(graph, NodeLabel.CAPABILITY, cap_id,
-                        RelType.MAPS_TO, NodeLabel.FEATURE, cap_id)
+                        RelType.MAPS_TO, NodeLabel.FEATURE, feat_id)
             maps_to_count += 1
     counts["MAPS_TO"] = maps_to_count
+
+    # Step 9g2: (Project)-[:PROVIDES]->(Feature) — direct edge resolved via capabilities
+    provides_count = 0
+    for proj in kb_data.projects:
+        seen_features: set[str] = set()
+        for cap_id in proj.capabilities:
+            feat_id = cap_to_feature.get(cap_id)
+            if feat_id and feat_id not in seen_features:
+                seen_features.add(feat_id)
+                _merge_edge(graph, NodeLabel.PROJECT, proj.id,
+                            RelType.PROVIDES, NodeLabel.FEATURE, feat_id)
+                provides_count += 1
+    counts["PROVIDES"] = provides_count
 
     # Step 9h: (Project)-[:WRITTEN_IN]->(Language)
     project_written_in_count = 0
