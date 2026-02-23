@@ -72,6 +72,7 @@ class Person:
     role: str
     team: str
     technology_ids: list[str] = field(default_factory=list)
+    language_ids: list[str] = field(default_factory=list)
     project_ids: list[str] = field(default_factory=list)
 
 
@@ -333,6 +334,7 @@ def _parse_people(kb_root: Path) -> list[Person]:
         stem = yaml_file.stem
         expertise = data.get("expertise", {}) or {}
         technology_ids = [str(t) for t in (expertise.get("technologies") or [])]
+        language_ids = [str(l) for l in (expertise.get("languages") or [])]
         project_ids = [str(p) for p in (data.get("owns") or [])]
         people.append(Person(
             id=stem,
@@ -340,6 +342,7 @@ def _parse_people(kb_root: Path) -> list[Person]:
             role=str(data.get("role", "")),
             team=str(data.get("team", "")),
             technology_ids=technology_ids,
+            language_ids=language_ids,
             project_ids=project_ids,
         ))
 

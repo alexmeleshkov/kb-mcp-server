@@ -380,6 +380,9 @@ def _load_people(graph, kb_data: KBData) -> int:
         for tech_id in person.technology_ids:
             _merge_edge(graph, NodeLabel.PERSON, person.id,
                         RelType.KNOWS, NodeLabel.TECHNOLOGY, tech_id)
+        for lang_id in person.language_ids:
+            _merge_edge(graph, NodeLabel.PERSON, person.id,
+                        RelType.KNOWS, NodeLabel.LANGUAGE, lang_id)
         for proj_id in person.project_ids:
             _merge_edge(graph, NodeLabel.PERSON, person.id,
                         RelType.OWNS, NodeLabel.PROJECT, proj_id)
