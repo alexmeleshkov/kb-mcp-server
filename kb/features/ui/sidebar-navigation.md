@@ -2,8 +2,8 @@
 
 **Category**: Layout
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react-hooks]]
-**Backend Features**: [[conversation-history]], [[admin-access]]
+**uses**: [[react-hooks]]
+**Backend Features**: [[conversation-crud]], [[admin-panel]]
 
 ---
 

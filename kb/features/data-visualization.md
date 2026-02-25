@@ -1,8 +1,6 @@
 # Data Visualization
 
-**Feature ID**: visualization.chartjs
-**Capability**: data-visualization
-**Technologies**: chartjs, react-hooks
+**uses**: [[chartjs]], [[react-hooks]]
 
 ---
 

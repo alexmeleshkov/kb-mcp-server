@@ -1,8 +1,6 @@
 # [Feature Name]
 
-**Feature ID**: [category].[variant]
-**Capability**: [capability_name_from_meta_yaml]
-**Technologies**: [tech1], [tech2], [tech3]
+**uses**: [tech1], [tech2], [tech3]
 
 ---
 

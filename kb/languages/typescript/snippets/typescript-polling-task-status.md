@@ -1,7 +1,7 @@
 # TypeScript - Polling Task Status with Timeout
 
 **Language**: TypeScript
-**Technology**: typescript
+**Technology**: sse
 **Feature/Pattern**: Polling Loop, Task Status Checking, Timeout Handling
 **Difficulty**: intermediate
 

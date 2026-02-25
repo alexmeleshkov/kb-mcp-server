@@ -1,8 +1,6 @@
 # Admin Panel
 
-**Feature ID**: admin.panel
-**Capability**: admin-panel
-**Technologies**: fastapi, react-hooks, postgresql
+**uses**: [[fastapi]], [[react-hooks]], [[postgresql]]
 
 ---
 

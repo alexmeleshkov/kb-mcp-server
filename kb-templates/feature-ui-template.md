@@ -2,7 +2,7 @@
 
 **Category**: [Interface / Layout / Component / Visualization]
 **Related Projects**: [[project-1]], [[project-2]]
-**Technologies**: [[react]], [[typescript]], [[css]]
+**uses**: [[react]], [[typescript]], [[css]]
 **Backend Features**: [[feature-1]], [[feature-2]]
 
 ---

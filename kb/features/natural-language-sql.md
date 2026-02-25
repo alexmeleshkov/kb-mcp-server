@@ -1,8 +1,6 @@
 # Natural Language to SQL
 
-**Feature ID**: natural-language.nl-to-sql
-**Capability**: natural-language-sql
-**Technologies**: anthropic-claude, postgresql, fastapi, react-hooks, sse, sqlalchemy
+**uses**: [[anthropic-claude]], [[postgresql]], [[fastapi]], [[react-hooks]], [[sse]], [[sqlalchemy]]
 
 ---
 

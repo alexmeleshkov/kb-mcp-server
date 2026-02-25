@@ -25,7 +25,20 @@ def main() -> None:
         default=config.KB_SOURCE_PATH,
         help=f"Path to docs/kb directory (default: {config.KB_SOURCE_PATH})",
     )
+    parser.add_argument(
+        "--drop",
+        action="store_true",
+        help="Drop the graph before importing (clean slate)",
+    )
     args = parser.parse_args()
+
+    if args.drop:
+        from .connection import get_graph
+        try:
+            get_graph().delete()
+            print("Graph dropped.")
+        except Exception:
+            pass  # Graph didn't exist yet
 
     print(f"Importing KB from: {args.source}")
     print(f"Target graph:      {config.GRAPH_NAME} @ {config.FALKORDB_HOST}:{config.FALKORDB_PORT}")
@@ -40,18 +53,19 @@ def main() -> None:
     print("Import complete.")
     print()
     print("Nodes:")
-    for label in ("Project", "Feature", "Technology", "Language", "Snippet", "Capability", "Insight"):
+    for label in ("Project", "Feature", "Technology", "Language", "Snippet", "BusinessGoal", "Person"):
         count = counts.get(label, 0)
-        print(f"  {label:<12} {count}")
+        print(f"  {label:<14} {count}")
 
     print()
     print("Edges:")
-    for rel in ("USES", "IMPLEMENTS", "IMPLEMENTED_WITH", "DEMONSTRATES", "WRITTEN_IN", "HAS_INSIGHT", "MAPS_TO"):
+    for rel in ("HAS", "USES", "KNOWS"):
         count = counts.get(rel, 0)
-        print(f"  {rel:<20} {count}")
+        if count:
+            print(f"  {rel:<14} {count}")
 
-    total_nodes = sum(counts.get(l, 0) for l in ("Project", "Feature", "Technology", "Language", "Snippet", "Capability", "Insight"))
-    total_edges = sum(counts.get(r, 0) for r in ("USES", "IMPLEMENTS", "IMPLEMENTED_WITH", "DEMONSTRATES", "WRITTEN_IN", "HAS_INSIGHT", "MAPS_TO"))
+    total_nodes = sum(counts.get(l, 0) for l in ("Project", "Feature", "Technology", "Language", "Snippet", "BusinessGoal", "Person"))
+    total_edges = sum(counts.get(r, 0) for r in ("HAS", "USES", "KNOWS"))
     print()
     print(f"Total nodes: {total_nodes}  |  Total edges: {total_edges}")
 

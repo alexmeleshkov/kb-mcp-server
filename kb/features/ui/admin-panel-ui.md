@@ -2,8 +2,8 @@
 
 **Category**: Interface
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react-hooks]]
-**Backend Features**: [[admin-access]], [[conversation-history]]
+**uses**: [[react-hooks]]
+**Backend Features**: [[admin-panel]], [[conversation-crud]]
 
 ---
 

@@ -1,7 +1,7 @@
 # Python + FastAPI - Service Layer Pattern
 
 **Language**: Python
-**Technology**: FastAPI
+**Technology**: fastapi
 **Feature/Pattern**: Service layer with abstract base classes and dependency injection
 **Difficulty**: intermediate
 

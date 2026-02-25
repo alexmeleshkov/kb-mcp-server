@@ -11,37 +11,12 @@ contact:
   linkedin: [linkedin-url]
   slack: [@slack-handle]
 
-# Expertise & Skills
-expertise:
-  # Technologies
-  technologies:
-    - [technology-1]  # Expert level
-    - [technology-2]  # Proficient
-    - [technology-3]  # Working knowledge
-
-  # Languages
-  languages:
-    - [language-1]    # Expert
-    - [language-2]    # Proficient
-
-  # Domains
-  domains:
-    - [domain-1]      # e.g., AI/ML, DevOps, Frontend
-    - [domain-2]
-
-# Project Ownership
-owns:
-  - [project-1]       # Primary owner
-  - [project-2]
-
-contributes_to:
-  - [project-3]       # Contributor
-  - [project-4]
-
-# Knowledge Contributions
-authored_insights:
-  - [insight-1]
-  - [insight-2]
+# Technologies and languages this person knows
+knows:
+  - [technology-1]  # e.g., fastapi
+  - [technology-2]  # e.g., postgresql
+  - [language-1]    # e.g., python
+  - [language-2]    # e.g., typescript
 
 # Specializations
 specializations:

@@ -17,18 +17,4 @@ guardrails (schema inspection, query validation) to prevent accidental data dama
 
 ---
 
-## Required Features
-
-- [[authentication]]
-- [[natural-language-sql]]
-- [[schema-introspection]]
-- [[query-validation]]
-- [[data-streaming]]
-- [[real-time-chat]]
-- [[data-visualization]]
-
----
-
-## Implementation
-
-- [[db-chat-nl-master]]
+**has**: [[authentication]], [[natural-language-sql]], [[schema-introspection]], [[query-validation]], [[data-streaming]], [[real-time-chat]], [[data-visualization]], [[conversation-crud]], [[learning-store]], [[admin-panel]], [[chat-interface]], [[sidebar-navigation]], [[authentication-page]], [[admin-panel-ui]], [[data-visualization-ui]], [[db-chat-nl-master]]

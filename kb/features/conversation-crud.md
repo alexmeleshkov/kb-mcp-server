@@ -1,8 +1,6 @@
 # Conversation CRUD
 
-**Feature ID**: conversation.crud
-**Capability**: conversation-crud
-**Technologies**: postgresql, fastapi, react-hooks
+**uses**: [[postgresql]], [[fastapi]], [[react-hooks]]
 
 ---
 

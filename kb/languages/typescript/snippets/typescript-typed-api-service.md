@@ -1,7 +1,7 @@
 # TypeScript - Type-Safe API Service with Generic Fetch Wrapper
 
 **Language**: TypeScript
-**Technology**: Fetch API
+**Technology**: react-hooks
 **Feature/Pattern**: Generic Type-Safe API Calls, Error Handling, Token Management
 **Difficulty**: intermediate
 

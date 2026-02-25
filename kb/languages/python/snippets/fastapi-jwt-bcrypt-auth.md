@@ -1,7 +1,7 @@
 # Python + FastAPI - JWT Authentication with bcrypt
 
 **Language**: Python
-**Technology**: FastAPI
+**Technology**: fastapi
 **Feature/Pattern**: JWT Authentication with bcrypt password hashing
 **Difficulty**: intermediate
 

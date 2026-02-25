@@ -3,6 +3,7 @@
 **Priority**: [low/medium/high/critical]
 **Owner**: [[person-name]]
 **Status**: [proposed/in-progress/completed/on-hold/cancelled]
+**has**: [[feature-1]], [[feature-2]], [[project-1]]
 
 ---
 

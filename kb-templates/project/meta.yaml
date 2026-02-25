@@ -22,25 +22,24 @@ status: stable
 # ============================================================================
 
 # Major technologies (top 5-8) - used for matching user requirements
-technologies:
-  - [Technology 1]  # e.g., React 18
-  - [Technology 2]  # e.g., FastAPI
-  - [Technology 3]  # e.g., PostgreSQL
-  - [Technology 4]  # e.g., TypeScript
-  - [Technology 5]  # e.g., Docker
+uses:
+  - [technology-1]  # e.g., fastapi
+  - [technology-2]  # e.g., postgresql
+  - [technology-3]  # e.g., react-hooks
+  - [technology-4]  # e.g., jwt
+  - [technology-5]  # e.g., docker
 
 # ============================================================================
-# CAPABILITIES (What the project does)
+# RELATIONSHIPS (What this project has)
 # ============================================================================
 
-# Core capabilities - used for matching user requirements to KB entries
-# Each capability should have implementation details in modules.md
-capabilities:
-  - [capability_1]  # e.g., "user_authentication"
-  - [capability_2]  # e.g., "nl_to_sql_generation"
-  - [capability_3]  # e.g., "real_time_data_streaming"
-  - [capability_4]  # e.g., "data_visualization"
-  - [capability_5]  # e.g., "database_schema_introspection"
+# Features and languages - used for matching user requirements to KB entries
+has:
+  - [feature-1]    # e.g., authentication
+  - [feature-2]    # e.g., natural-language-sql
+  - [feature-3]    # e.g., data-streaming
+  - [language-1]   # e.g., python
+  - [language-2]   # e.g., typescript
 
 # ============================================================================
 # ARCHITECTURE
@@ -50,31 +49,3 @@ capabilities:
 architecture_pattern: [pattern]
 # Options: layered | microservices | mvc | modular_monolith | event_driven | hexagonal
 
-# ============================================================================
-# OPERATIONAL INFO (Run & Build)
-# ============================================================================
-
-# Prerequisites for running locally
-run:
-  prerequisites:
-    - [Prerequisite 1]  # e.g., "Node.js >= 18.0.0"
-    - [Prerequisite 2]  # e.g., "Python >= 3.11"
-    - [Prerequisite 3]  # e.g., "Docker >= 24.0"
-    - [Prerequisite 4]  # e.g., "PostgreSQL >= 14 (or via Docker)"
-
-  env_vars:
-    - [VAR_1]  # e.g., "DATABASE_URL"
-    - [VAR_2]  # e.g., "JWT_SECRET"
-    - [VAR_3]  # e.g., "ANTHROPIC_API_KEY"
-    - [VAR_4]  # e.g., "CORS_ORIGINS"
-
-  commands:
-    - [Command 1]  # e.g., "npm install"
-    - [Command 2]  # e.g., "pip install -r requirements.txt"
-    - [Command 3]  # e.g., "docker-compose up"
-
-# Build commands (if different from run)
-build:
-  commands:
-    - [Build command 1]  # e.g., "npm run build"
-    - [Build command 2]  # e.g., "docker build -t project:latest ."

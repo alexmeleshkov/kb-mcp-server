@@ -2,8 +2,8 @@
 
 **Category**: Interface
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react-hooks]], [[sse]]
-**Backend Features**: [[real-time-chat]], [[streaming-responses]], [[nl-to-sql]], [[clarification-system]]
+**uses**: [[react-hooks]], [[sse]]
+**Backend Features**: [[real-time-chat]], [[data-streaming]], [[natural-language-sql]]
 
 ---
 

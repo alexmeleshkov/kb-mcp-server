@@ -2,8 +2,8 @@
 
 **Category**: Interface
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react-hooks]]
-**Backend Features**: [[authentication]], [[jwt-bcrypt]]
+**uses**: [[react-hooks]]
+**Backend Features**: [[authentication]]
 
 ---
 

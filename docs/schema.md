@@ -2,24 +2,21 @@
 
 **Source of truth**: `../ai-knowledge-db/docs/kb/`
 **Target database**: FalkorDB (Cypher query language)
-**Author**: dev-architect
-**Date**: 2026-02-22
+**Date**: 2026-02-23
 
 ---
 
 ## 1. Data Inventory (Current KB)
 
-Counts verified by `tests/test_parser.py` smoke test:
-
-| Entity type | Count | Source path |
-|-------------|-------|-------------|
-| Project     | 1     | `projects/db-chat-nl-master/meta.yaml` |
-| Feature     | 15    | `features/*.md` (10 backend) + `features/ui/*.md` (5 ui) |
-| Technology  | 11    | `technologies/*.md` |
-| Snippet     | 12    | `languages/python/snippets/*.md` (6) + `languages/typescript/snippets/*.md` (6) |
-| Language    | 2     | `languages/python/` + `languages/typescript/` |
-| Capability  | 10    | `projects/db-chat-nl-master/meta.yaml` -> capabilities |
-| Insight     | 4     | `insights/db-chat-nl/*.md` |
+| Entity type   | Source path |
+|---------------|-------------|
+| Project       | `projects/*/meta.yaml` |
+| Feature       | `features/*.md` (backend) + `features/ui/*.md` (ui) |
+| Technology    | `technologies/*.md` |
+| Language      | `languages/*/` |
+| Snippet       | `languages/*/snippets/*.md` |
+| BusinessGoal  | `business-goals/*.md` |
+| Person        | `people/*.yaml` |
 
 ---
 
@@ -44,10 +41,6 @@ Same collision for `data-visualization` (backend vs ui).
 | `features/ui/data-visualization.md` | `data-visualization-ui` | `ui` |
 
 **Rule**: If ui stem collides with a backend stem, suffix the ui id with `-ui`.
-The importer checks each ui file stem against the set of backend ids at parse time.
-
-**Rationale**: The two files describe unrelated content and are linked from separate
-project documentation files. Composite id only for conflicts. Deterministic, reversible.
 
 ---
 
@@ -62,16 +55,7 @@ project documentation files. Composite id only for conflicts. Deterministic, rev
 | `description` | string | `meta.yaml -> description` | yes |
 | `status` | string | `meta.yaml -> status` | yes |
 | `architecture_pattern` | string | `meta.yaml -> architecture_pattern` | yes |
-
-**Current data** (1 node, source: `projects/db-chat-nl-master/meta.yaml:8-18`):
-
-```
-id:                   "db-chat-nl-master"
-name:                 "Database Chat NL (Master)"
-description:          "Chat interface for querying PostgreSQL databases using Claude API"
-status:               "reference"
-architecture_pattern: "layered"
-```
+| `content` | string | concatenated architecture.md + features.md + tech.md | no |
 
 ---
 
@@ -84,20 +68,12 @@ Backend and UI features are both :Feature nodes, differentiated by the `type` pr
 | `id` | string | filename stem (composite rule for ui conflicts) | yes |
 | `name` | string | first H1 heading | yes |
 | `type` | string | "backend" or "ui" | yes |
+| `description` | string | first paragraph after ## Overview | no |
+| `category` | string | from **Category**: field | no |
+| `content` | string | full file content | no |
 
 **Uniqueness rule**: `id` globally unique across all Feature nodes.
 If ui stem collides with backend stem, ui id becomes `<stem>-ui`.
-
-**Current data** (15 nodes):
-
-Backend (10): admin-panel, authentication, conversation-crud, data-streaming,
-data-visualization, learning-store, natural-language-sql, query-validation,
-real-time-chat, schema-introspection
-
-UI (5): admin-panel-ui, authentication-page, chat-interface,
-data-visualization-ui, sidebar-navigation
-
-Source: `features/*.md` and `features/ui/*.md`
 
 ---
 
@@ -107,23 +83,10 @@ Source: `features/*.md` and `features/ui/*.md`
 |----------|------|--------|----------|
 | `id` | string | filename stem | yes |
 | `name` | string | first H1 heading | yes |
-| `description` | string | first paragraph (max 500 chars) | no |
-
-**Current data** (11 nodes, source: `technologies/*.md`):
-
-| id | name |
-|----|------|
-| anthropic-claude | Anthropic Claude |
-| bcrypt | Bcrypt |
-| chartjs | Chart.js |
-| docker | Docker |
-| fastapi | FastAPI |
-| heroku | Heroku |
-| jwt | JWT |
-| postgresql | PostgreSQL |
-| react-hooks | React Hooks |
-| sqlalchemy | SQLAlchemy |
-| sse | SSE |
+| `description` | string | first paragraph after ## Overview | no |
+| `category` | string | from **Category**: field | no |
+| `website` | string | from **Website**: field | no |
+| `content` | string | full file content | no |
 
 ---
 
@@ -132,9 +95,8 @@ Source: `features/*.md` and `features/ui/*.md`
 | Property | Type | Source | Required |
 |----------|------|--------|----------|
 | `id` | string | subdirectory name | yes |
-| `name` | string | title-cased from id | yes |
-
-Current data (2 nodes): python (Python), typescript (TypeScript)
+| `name` | string | first H1 heading or title-cased from id | yes |
+| `version` | string | from **Version**: field | no |
 
 ---
 
@@ -144,123 +106,53 @@ Current data (2 nodes): python (Python), typescript (TypeScript)
 |----------|------|--------|----------|
 | `id` | string | filename stem | yes |
 | `title` | string | first H1 heading | yes |
-| `language` | string | parent directory name | yes |
-| `technology` | string | first dash-delimited token of stem | yes |
+| `language_id` | string | parent language directory name | yes |
+| `technology_id` | string | from **Technology**: field or first dash token | yes |
+| `feature_pattern` | string | from **Feature/Pattern**: field | no |
+| `difficulty` | string | from **Difficulty**: field | no |
 | `content` | string | full file content | yes |
-
-Python snippets (6, source: `languages/python/snippets/`):
-
-```
-anthropic-claude-tool-use-streaming  technology: anthropic
-fastapi-jwt-bcrypt-auth              technology: fastapi
-fastapi-service-layer-pattern        technology: fastapi
-fastapi-sse-streaming                technology: fastapi
-postgresql-connection-pooling        technology: postgresql
-sqlalchemy-orm-dataclass-models      technology: sqlalchemy
-```
-
-TypeScript snippets (6, source: `languages/typescript/snippets/`):
-
-```
-react-context-auth-provider-useAuth  technology: react
-react-hooks-sse-streaming-useChat    technology: react
-typescript-polling-task-status       technology: typescript
-typescript-sse-client-streaming      technology: typescript
-typescript-streaming-event-types     technology: typescript
-typescript-typed-api-service         technology: typescript
-```
 
 ---
 
-### 3.6 Capability
-
-Represents a named capability from a project's `meta.yaml`.
-Bridges project declarations to Feature documentation via MAPS_TO edges.
+### 3.6 BusinessGoal
 
 | Property | Type | Source | Required |
 |----------|------|--------|----------|
-| `id` | string | capability string from capabilities list | yes |
-| `name` | string | title-cased from id | yes |
-
-**Current data** (10 nodes, source: `projects/db-chat-nl-master/meta.yaml:41-51`):
-jwt-authentication, conversation-crud, natural-language-sql, schema-introspection,
-data-streaming, admin-panel, query-validation, learning-store, real-time-chat,
-data-visualization
+| `id` | string | filename stem | yes |
+| `name` | string | first H1 heading | yes |
+| `description` | string | first paragraph | no |
+| `status` | string | from **Status**: field | no |
+| `priority` | string | from **Priority**: field | no |
 
 ---
 
-### 3.7 Insight
+### 3.7 Person
 
 | Property | Type | Source | Required |
 |----------|------|--------|----------|
-| `id` | string | parent-dir/filename-stem | yes |
-| `title` | string | first H1 heading | yes |
-| `content` | string | full file content | yes |
-| `project_id` | string | parent directory name under insights/ | yes |
-
-**Current data** (4 nodes, source: `insights/db-chat-nl/*.md`):
-
-| id | title |
-|----|-------|
-| db-chat-nl/background-task-manager | Background Task Manager with ThreadPoolExecutor |
-| db-chat-nl/conversation-service-wrapper | Conversation Service Wrapper |
-| db-chat-nl/domain-specific-few-shot-examples | Domain-Specific Few-Shot Examples |
-| db-chat-nl/query-validation-lru-cache | Query Validation with LRU Cache |
+| `id` | string | filename stem | yes |
+| `name` | string | from YAML `name` | yes |
+| `role` | string | from YAML `role` | no |
+| `team` | string | from YAML `team` | no |
 
 ---
 
-## 4. Relationship Types
+## 4. Relationship Type
 
-All relationships are directed. Direction shown as (from)-[:TYPE]->(to).
+All relationships use a single edge type: **HAS**.
 
-| Relationship | Direction | Created from |
-|-------------|-----------|------|
-| USES | (Project)->(Technology) | meta.yaml technologies[i] resolved to Technology.id |
-| IMPLEMENTS | (Project)->(Capability) | meta.yaml capabilities[i] creates node + edge |
-| MAPS_TO | (Capability)->(Feature) | capability.id == feature.id (exact match) |
-| IMPLEMENTED_WITH | (Feature)->(Technology) | Feature references a technology id |
-| DEMONSTRATES | (Snippet)->(Technology) | Snippet.technology resolves to Technology.id |
-| WRITTEN_IN | (Snippet)->(Language) | Snippet in languages/<lang>/snippets/ |
-| HAS_INSIGHT | (Project)->(Insight) | Insight.project_id matches Project.id via prefix |
-
-### Expected relationship counts (current KB)
-
-| Relationship | Expected count | Evidence |
-|-------------|----------------|----------|
-| (Project)-[:USES]->(Technology) | 9 | `meta.yaml:26-34` - 9 entries |
-| (Project)-[:IMPLEMENTS]->(Capability) | 10 | `meta.yaml:41-51` - 10 entries |
-| (Snippet)-[:WRITTEN_IN]->(Language) | 12 | All 12 snippets resolve |
-| (Project)-[:HAS_INSIGHT]->(Insight) | 4 | 4 files in insights/db-chat-nl/ |
-| (Capability)-[:MAPS_TO]->(Feature) | 9 | See MAPS_TO rule below |
-| (Snippet)-[:DEMONSTRATES]->(Technology) | 5 | See DEMONSTRATES rule below |
-
-### MAPS_TO matching rule
-
-Edge created when capability.id == feature.id (exact string match).
-
-Matches (9 edges):
-admin-panel, conversation-crud, data-streaming, data-visualization,
-learning-store, natural-language-sql, query-validation, real-time-chat,
-schema-introspection
-
-Unresolved (0 edges): jwt-authentication (no Feature with that id; closest is
-"authentication" but ids differ)
-
-### DEMONSTRATES resolution rule
-
-Snippet.technology = first dash-delimited token of filename stem.
-Edge created only when token exactly matches an existing Technology.id:
-
-| Snippet prefix | Inferred tech | Node exists? | Edge? |
-|---|---|---|---|
-| fastapi-* (3) | fastapi | yes | 3 edges |
-| postgresql-* (1) | postgresql | yes | 1 edge |
-| sqlalchemy-* (1) | sqlalchemy | yes | 1 edge |
-| anthropic-* | anthropic | no (node: anthropic-claude) | no |
-| react-* (2) | react | no (node: react-hooks) | no |
-| typescript-* (4) | typescript | no (no Technology node) | no |
-
-Result: 5 DEMONSTRATES edges total.
+| Direction | Meaning |
+|-----------|---------|
+| (BusinessGoal)-[:HAS]->(Project) | Goal is implemented by project |
+| (BusinessGoal)-[:HAS]->(Feature) | Goal requires feature |
+| (Project)-[:HAS]->(Feature) | Project provides feature |
+| (Project)-[:HAS]->(Technology) | Project uses technology |
+| (Project)-[:HAS]->(Language) | Project is written in language |
+| (Project)-[:HAS]->(Person) | Project is owned by person |
+| (Feature)-[:HAS]->(Technology) | Feature is implemented with technology |
+| (Technology)-[:HAS]->(Snippet) | Technology is demonstrated by snippet |
+| (Language)-[:HAS]->(Snippet) | Language contains snippet |
+| (Person)-[:HAS]->(Technology) | Person knows technology |
 
 ---
 
@@ -276,10 +168,9 @@ name                   -> Project.name
 description            -> Project.description
 status                 -> Project.status
 architecture_pattern   -> Project.architecture_pattern
-technologies[i]        -> (Project)-[:USES]->(Technology) where Technology.id == value
-capabilities[i]        -> Capability node (id=value, name=title_case(value))
-                       -> (Project)-[:IMPLEMENTS]->(Capability) edge
-                       -> (Capability)-[:MAPS_TO]->(Feature) if Feature.id == value
+technologies[i]        -> (Project)-[:HAS]->(Technology)
+features[i]            -> (Project)-[:HAS]->(Feature)
+languages[i]           -> (Project)-[:HAS]->(Language)
 ```
 
 ### `features/*.md` -> Feature nodes
@@ -295,160 +186,50 @@ first H1       -> Feature.name
 ```
 filename stem  -> Technology.id
 first H1       -> Technology.name
-first para     -> Technology.description  (max 500 chars)
+first para     -> Technology.description
 ```
 
-### `languages/*/snippets/*.md` -> Snippet + Language + edges
+### `languages/*/snippets/*.md` -> Snippet + edges
 
 ```
-parent dir     -> Language.id; Snippet.language
+parent dir     -> Language.id; Snippet.language_id
 filename stem  -> Snippet.id
 first H1       -> Snippet.title
 full content   -> Snippet.content
-first token    -> Snippet.technology  (before first "-")
+first token    -> Snippet.technology_id  (before first "-")
 ```
 
 Edges per snippet:
-- (Snippet)-[:WRITTEN_IN]->(Language) - always
-- (Snippet)-[:DEMONSTRATES]->(Technology) - only if tech id exists
-
-### `insights/*/*.md` -> Insight + edges
-
-```
-parent dir name        -> Insight.project_id
-<project_id>/<stem>    -> Insight.id
-first H1               -> Insight.title
-full content           -> Insight.content
-```
-
-Edge: (Project)-[:HAS_INSIGHT]->(Insight)
-Condition: project.id.startswith(insight.project_id)
-
-**Mismatch**: insight dir "db-chat-nl" vs project id "db-chat-nl-master".
-Use prefix matching.
+- (Language)-[:HAS]->(Snippet)
+- (Technology)-[:HAS]->(Snippet)
 
 ---
 
-## 6. Cypher Validation Queries
+## 6. Schema Diagram
 
-Run these against FalkorDB after import to verify correctness.
-
-### Q1 - Project count
-
-```cypher
-MATCH (p:Project)
-RETURN count(p) AS project_count
 ```
+(BusinessGoal)
+    +--[:HAS]--> (Project)
+    +--[:HAS]--> (Feature)
 
-Expected: project_count = 1
+(Project)
+    +--[:HAS]--> (Feature)
+    +--[:HAS]--> (Technology)
+    +--[:HAS]--> (Language)
+    +--[:HAS]--> (Person)
 
----
+(Feature)
+    +--[:HAS]--> (Technology)
 
-### Q2 - Technology count
+(Technology)
+    +--[:HAS]--> (Snippet)
 
-```cypher
-MATCH (t:Technology)
-RETURN count(t) AS technology_count
+(Language)
+    +--[:HAS]--> (Snippet)
+
+(Person)
+    +--[:HAS]--> (Technology)
 ```
-
-Expected: technology_count = 11
-
----
-
-### Q3 - Feature counts by type
-
-```cypher
-MATCH (f:Feature)
-RETURN f.type AS type, count(f) AS cnt
-ORDER BY type
-```
-
-Expected: backend=10, ui=5
-
----
-
-### Q4 - Project USES Technology count
-
-```cypher
-MATCH (p:Project)-[:USES]->(t:Technology)
-RETURN count(*) AS uses_count
-```
-
-Expected: uses_count = 9
-Evidence: `projects/db-chat-nl-master/meta.yaml:26-34` lists 9 technology entries.
-
----
-
-### Q5 - Project IMPLEMENTS Capability count
-
-```cypher
-MATCH (p:Project)-[:IMPLEMENTS]->(c:Capability)
-RETURN count(*) AS implements_count
-```
-
-Expected: implements_count = 10
-Evidence: `projects/db-chat-nl-master/meta.yaml:41-51` lists 10 capability entries.
-
----
-
-### Q6 - Snippet language distribution
-
-```cypher
-MATCH (s:Snippet)-[:WRITTEN_IN]->(l:Language)
-RETURN l.id AS language, count(s) AS snippet_count
-ORDER BY language
-```
-
-Expected: python=6, typescript=6
-
----
-
-### Q7 - Project HAS_INSIGHT count
-
-```cypher
-MATCH (p:Project)-[:HAS_INSIGHT]->(i:Insight)
-RETURN p.id AS project, count(i) AS insight_count
-```
-
-Expected: project="db-chat-nl-master", insight_count=4
-Evidence: 4 files in `insights/db-chat-nl/`
-
----
-
-### Q8 - Capability MAPS_TO Feature count
-
-```cypher
-MATCH (c:Capability)-[:MAPS_TO]->(f:Feature)
-RETURN count(*) AS maps_to_count
-```
-
-Expected: maps_to_count = 9
-(9 capabilities have exact-match feature ids; jwt-authentication has no match)
-
----
-
-### Q9 - Snippet DEMONSTRATES Technology
-
-```cypher
-MATCH (s:Snippet)-[:DEMONSTRATES]->(t:Technology)
-RETURN t.id AS technology, count(s) AS snippet_count
-ORDER BY technology
-```
-
-Expected: fastapi=3, postgresql=1, sqlalchemy=1 (total=5)
-
----
-
-### Q10 - Feature id uniqueness check
-
-```cypher
-MATCH (f:Feature)
-RETURN f.id AS id, count(f) AS cnt
-ORDER BY cnt DESC
-LIMIT 5
-```
-
-Expected: All cnt = 1. Any cnt > 1 means composite id rule was not applied.
 
 ---
 
@@ -458,45 +239,15 @@ Expected: All cnt = 1. Any cnt > 1 means composite id rule was not applied.
 |-------|----------|-------------|
 | admin-panel in features/ and features/ui/ | Separate nodes, ui gets composite id | If ui stem in backend_ids: stem + "-ui" |
 | data-visualization same collision | Same rule | data-visualization-ui for ui variant |
-| Insight dir db-chat-nl vs project id db-chat-nl-master | Prefix mismatch tolerated | project.id.startswith(insight.project_id) |
-| Snippet tech react not in Technology nodes | Skip edge | Only create if tech id resolves |
-| Snippet tech anthropic vs node anthropic-claude | Skip (ids differ) | Same skip rule |
-| Capability jwt-authentication vs Feature authentication | No auto-mapping | No MAPS_TO edge |
+| Compound technology slugs in meta.yaml | Split and resolve | Split on commas, then on dashes, match known ids |
 
 ---
 
-## 8. Schema Diagram
-
-```
-(Project)
-    |
-    +--[:USES]----------------------------> (Technology)
-    |                                             ^
-    +--[:IMPLEMENTS]--> (Capability)              |
-    |                       |                     |
-    |                       +--[:MAPS_TO]--> (Feature)
-    |                                          |
-    |                                          +--[:IMPLEMENTED_WITH]--> (Technology)
-    |
-    +--[:HAS_INSIGHT]--> (Insight)
-
-
-(Snippet)
-    +--[:WRITTEN_IN]---> (Language)
-    +--[:DEMONSTRATES]-> (Technology)
-```
-
----
-
-## 9. schema.py Reference
+## 8. schema.py Reference
 
 Python constants are in `import/schema.py`. Node label strings and dataclass property
 names must stay in sync with this document.
 
-Changes applied on 2026-02-22 (architect review):
-- Added `description` property to TechnologyNode (was missing in draft)
-- Confirmed all 7 RelType entries are correct and match import rules above
-- Removed Draft header from schema.py
-- Parser must implement composite id rule: check ui stems against backend ids set
-- data-visualization collision identified and added to issue table (not in original draft)
-
+- 7 node types: Project, Feature, Technology, Language, Snippet, BusinessGoal, Person
+- 1 relationship type: HAS
+- All edges are directed, using the HAS relationship type

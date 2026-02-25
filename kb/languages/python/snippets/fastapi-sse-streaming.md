@@ -1,7 +1,7 @@
 # Python + FastAPI - Server-Sent Events (SSE) Streaming
 
 **Language**: Python
-**Technology**: FastAPI
+**Technology**: fastapi
 **Feature/Pattern**: Server-Sent Events for real-time data streaming
 **Difficulty**: intermediate
 

@@ -31,8 +31,6 @@ class NodeLabel:
     TECHNOLOGY    = "Technology"
     LANGUAGE      = "Language"
     SNIPPET       = "Snippet"
-    CAPABILITY    = "Capability"
-    INSIGHT       = "Insight"
     BUSINESS_GOAL = "BusinessGoal"
     PERSON        = "Person"
 
@@ -42,18 +40,9 @@ class NodeLabel:
 # ---------------------------------------------------------------------------
 
 class RelType:
-    USES             = "USES"              # (Project)-[:USES]->(Technology)
-    IMPLEMENTS       = "IMPLEMENTS"        # (Project)-[:IMPLEMENTS]->(Capability)
-    MAPS_TO          = "MAPS_TO"           # (Capability)-[:MAPS_TO]->(Feature)
-    IMPLEMENTED_WITH = "IMPLEMENTED_WITH"  # (Feature)-[:IMPLEMENTED_WITH]->(Technology)
-    DEMONSTRATES     = "DEMONSTRATES"      # (Snippet)-[:DEMONSTRATES]->(Technology)
-    WRITTEN_IN       = "WRITTEN_IN"        # (Snippet)-[:WRITTEN_IN]->(Language)
-    HAS_INSIGHT      = "HAS_INSIGHT"       # (Project)-[:HAS_INSIGHT]->(Insight)
-    IMPLEMENTED_BY   = "IMPLEMENTED_BY"    # (BusinessGoal)-[:IMPLEMENTED_BY]->(Project)
-    REQUIRES         = "REQUIRES"          # (BusinessGoal)-[:REQUIRES]->(Feature)
-    PROVIDES         = "PROVIDES"          # (Project)-[:PROVIDES]->(Feature)
-    KNOWS            = "KNOWS"             # (Person)-[:KNOWS]->(Technology)
-    OWNS             = "OWNS"              # (Person)-[:OWNS]->(Project)
+    HAS   = "HAS"
+    USES  = "USES"   # Feature/Project -> Technology
+    KNOWS = "KNOWS"  # Person -> Technology
 
 
 # ---------------------------------------------------------------------------
@@ -66,8 +55,6 @@ INDEXES: list[tuple[str, str]] = [
     (NodeLabel.TECHNOLOGY,    "id"),
     (NodeLabel.LANGUAGE,      "id"),
     (NodeLabel.SNIPPET,       "id"),
-    (NodeLabel.CAPABILITY,    "id"),
-    (NodeLabel.INSIGHT,       "id"),
     (NodeLabel.BUSINESS_GOAL, "id"),
     (NodeLabel.PERSON,        "id"),
 ]
@@ -123,23 +110,6 @@ class SnippetNode:
     technology_id: str    # from **Technology**: field, normalized to slug
     feature_pattern: str  # from **Feature/Pattern**: field
     difficulty: str       # from **Difficulty**: field
-    content: str
-
-
-@dataclass
-class CapabilityNode:
-    id: str
-    name: str
-
-
-@dataclass
-class InsightNode:
-    id: str               # format: "<project_id>/<filename-stem>"
-    title: str
-    project_id: str       # parent directory under insights/ (may differ from Project.id)
-    category: str         # from **Category**: field
-    author: str           # from **Author**: field
-    date: str             # from **Date**: field
     content: str
 
 

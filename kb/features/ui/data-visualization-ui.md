@@ -2,8 +2,8 @@
 
 **Category**: Visualization
 **Related Projects**: [[db-chat-nl-master]]
-**Technologies**: [[react-hooks]], [[chartjs]]
-**Backend Features**: [[query-execution]], [[nl-to-sql]]
+**uses**: [[react-hooks]], [[chartjs]]
+**Backend Features**: [[natural-language-sql]], [[query-validation]]
 
 ---
 

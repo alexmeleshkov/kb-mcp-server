@@ -1,7 +1,7 @@
 # Python + SQLAlchemy - ORM Dataclass Models
 
 **Language**: Python
-**Technology**: SQLAlchemy
+**Technology**: sqlalchemy
 **Feature/Pattern**: Dataclass-based ORM models for database schema representation
 **Difficulty**: intermediate
 

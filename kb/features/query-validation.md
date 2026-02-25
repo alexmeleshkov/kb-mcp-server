@@ -1,8 +1,6 @@
 # Query Validation
 
-**Feature ID**: query.validation
-**Capability**: query-validation
-**Technologies**: postgresql, react-hooks
+**uses**: [[postgresql]], [[react-hooks]]
 
 ---
 

@@ -1,8 +1,6 @@
 # Learning Store
 
-**Feature ID**: learning.store
-**Capability**: learning-store
-**Technologies**: postgresql, sqlalchemy
+**uses**: [[postgresql]], [[sqlalchemy]]
 
 ---
 

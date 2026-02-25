@@ -22,7 +22,7 @@ status: reference
 # ============================================================================
 
 # Major technologies - used for matching user requirements
-technologies:
+uses:
   - fastapi          # Backend framework
   - anthropic-claude # LLM for natural language to SQL
   - postgresql       # Database
@@ -33,28 +33,32 @@ technologies:
   - chartjs          # Data visualization
   - sqlalchemy       # Database ORM/query builder
   - docker           # Containerized deployment
-
-languages:
-  - python      # Backend
-  - typescript  # Frontend
-  - css         # Styling
+  - heroku           # Deployment platform
 
 # ============================================================================
-# CAPABILITIES (What the project does)
+# RELATIONSHIPS (What this project has)
 # ============================================================================
 
-# Core capabilities - used for matching user requirements to KB entries
-capabilities:
-  - jwt-authentication                    # JWT-based user login          → authentication
-  - postgresql-conversation-crud          # Conversations stored in PG   → conversation-crud
-  - claude-natural-language-sql           # Claude converts NL to SQL     → natural-language-sql
-  - sqlalchemy-schema-introspection       # SQLAlchemy inspects DB schema → schema-introspection
-  - sse-data-streaming                    # SSE streams responses         → data-streaming
-  - react-admin-panel                     # React-based admin interface   → admin-panel
-  - python-query-validation               # Python validates SQL          → query-validation
-  - postgresql-learning-store             # Learned queries in PG         → learning-store
-  - sse-real-time-chat                    # Real-time chat via SSE        → real-time-chat
-  - chartjs-data-visualization            # Chart.js visualizes results   → data-visualization
+# Features, capabilities, and languages
+has:
+  - authentication       # JWT-based user login
+  - conversation-crud    # Conversations stored in PG
+  - natural-language-sql # Claude converts NL to SQL
+  - schema-introspection # SQLAlchemy inspects DB schema
+  - data-streaming       # SSE streams responses
+  - admin-panel          # React-based admin interface
+  - query-validation     # Python validates SQL
+  - learning-store       # Learned queries in PG
+  - real-time-chat       # Real-time chat via SSE
+  - data-visualization   # Chart.js visualizes results
+  - chat-interface       # UI: main chat interface
+  - sidebar-navigation   # UI: conversation sidebar
+  - authentication-page  # UI: login page
+  - admin-panel-ui       # UI: admin conversation viewer
+  - data-visualization-ui # UI: chart visualization
+  - python               # Backend
+  - typescript           # Frontend
+  - css                  # Styling
 
 # ============================================================================
 # ARCHITECTURE
@@ -64,31 +68,3 @@ capabilities:
 architecture_pattern: layered
 # FastAPI backend with service layer, React frontend
 
-# ============================================================================
-# OPERATIONAL INFO (Run & Build)
-# ============================================================================
-
-# Prerequisites for running locally
-run:
-  prerequisites:
-    - "Node.js >= 18.0.0"
-    - "Python >= 3.11"
-    - "Docker >= 24.0"
-    - "PostgreSQL >= 14 (or via Docker)"
-
-  env_vars:
-    - DATABASE_URL
-    - JWT_SECRET
-    - ANTHROPIC_API_KEY
-    - CORS_ORIGINS
-
-  commands:
-    - "npm install"
-    - "pip install -r requirements.txt"
-    - "docker-compose up"
-
-# Build commands
-build:
-  commands:
-    - "npm run build"
-    - "docker build -t db-chat-nl:latest ."

@@ -1,8 +1,6 @@
 # Data Streaming
 
-**Feature ID**: streaming.sse
-**Capability**: data-streaming
-**Technologies**: sse, fastapi, react-hooks
+**uses**: [[sse]], [[fastapi]], [[react-hooks]]
 
 ---
 

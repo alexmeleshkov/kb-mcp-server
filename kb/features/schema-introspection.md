@@ -1,8 +1,6 @@
 # Schema Introspection
 
-**Feature ID**: database.schema-introspection
-**Capability**: schema-introspection
-**Technologies**: postgresql, fastapi
+**uses**: [[postgresql]], [[fastapi]], [[sqlalchemy]]
 
 ---
 
