@@ -1,20 +1,19 @@
 # Data Visualization
 
-**uses**: [[chartjs]], [[react-hooks]]
+**uses**: [[chartjs]], [[react-hooks]], [[typescript]]
 
 ---
 
 ## Overview
 
-Automatic data visualization using Chart.js with intelligent data detection, multiple chart types (bar, line, pie), and custom Ipswich Town color palette.
+Automatic chart generation embedded in SQL query result displays. After each successful query, `QueryChart` analyzes result column types to determine if the data is chartable, and offers Bar/Line/Pie chart rendering via Chart.js. Charts are hidden by default with a "Show Chart" toggle.
 
 **Key characteristics**:
-- Auto-detection of chartable data (numeric columns)
-- Chart type selection (bar for categories, line for time series, pie for distributions)
-- 8-color Ipswich Town palette
-- Responsive charts with legend
-- CSV export for raw data
-- Chart rendering within chat messages
+- Column type inspection: finds first string column as label axis, all numeric columns as datasets
+- Chartability gate: if no numeric columns found, renders nothing
+- Pie chart only available for single-dataset results
+- Chart type toggle (Bar/Line/Pie) with persistent state per query result
+- Color palette: 8 colors starting with Ipswich Town navy `rgba(26, 54, 93, 0.8)`
 
 ---
 
@@ -23,115 +22,85 @@ Automatic data visualization using Chart.js with intelligent data detection, mul
 ```
 frontend/src/
   components/
-    QueryChart.tsx         # Chart component
-    ChatMessage.tsx        # Integrates chart rendering
+    QueryChart.tsx         # QueryChart component — Chart.js Bar/Line/Pie
+    ChatMessage.tsx        # QueryResultDisplay — embeds QueryChart below result table
 ```
 
 ---
 
 ## Implementation Patterns
 
-### 1. Query Chart (QueryChart.tsx)
+### 1. Column Analysis (QueryChart.tsx — analyzeData)
 
-**Purpose**: Chart.js wrapper component with auto-detection and type selection
-
-**Interface**:
 ```typescript
-interface QueryChartProps {
-  columns: string[];
-  data: any[][];
+function analyzeData(columns: string[], data: unknown[][]) {
+  // Label column: first column where any row has typeof string
+  const labelColIndex = columns.findIndex((_, idx) =>
+    data.some(row => typeof row[idx] === 'string' && row[idx] !== null)
+  );
+
+  // Numeric columns: all where any row is number or parseable string
+  const numericColIndices = columns.filter((_, idx) =>
+    data.some(row => typeof row[idx] === 'number' ||
+      (typeof row[idx] === 'string' && !isNaN(parseFloat(row[idx]))))
+    && idx !== labelColIndex
+  );
+
+  if (numericColIndices.length === 0) return null;
+  return { labelColIndex, numericColIndices, ... };
 }
-
-export function QueryChart({ columns, data }: QueryChartProps): JSX.Element
 ```
 
-**Complete Flow**:
-1. Analyze data structure:
-   - Find numeric columns (columns with all numeric values)
-   - Find categorical columns (strings, dates)
-2. Determine chart type:
-   - If 1 categorical + 1 numeric: bar chart
-   - If date column + numeric: line chart
-   - If categories sum to ~100: pie chart
-   - Default: bar chart
-3. Prepare chart data:
-   - labels: categorical column values
-   - dataset: numeric column values
-   - backgroundColor: Ipswich color palette
-4. Render Chart.js component (Bar, Line, or Pie)
+If `analyzeData` returns `null`, the `QueryChart` component renders nothing.
 
-**Chart Type Detection**:
+### 2. Chart Colors
+
 ```typescript
-function detectChartType(columns, data):
-  numericCols = columns with all numeric values
-  categoricalCols = columns with string/date values
-
-  if categoricalCols.length = 1 and numericCols.length = 1:
-    if categoricalCol contains dates:
-      return 'line'  // Time series
-    else:
-      return 'bar'   // Category comparison
-
-  if numericCols sum to ~100 (±5):
-    return 'pie'  // Distribution/percentage
-
-  return 'bar'  // Default
-```
-
-**Ipswich Color Palette**:
-```typescript
-const IPSWICH_COLORS = [
-  '#1a365d',  // Primary blue
-  '#3182ce',  // Accent blue
-  '#2c5282',  // Medium blue
-  '#4299e1',  // Light blue
-  '#63b3ed',  // Sky blue
-  '#90cdf4',  // Pale blue
-  '#bee3f8',  // Very pale blue
-  '#ebf8ff',  // Almost white blue
+const CHART_COLORS = [
+  'rgba(26, 54, 93, 0.8)',    // Ipswich Town navy (primary)
+  'rgba(49, 130, 206, 0.8)',  // Accent blue
+  'rgba(56, 161, 105, 0.8)',  // Green
+  'rgba(214, 158, 46, 0.8)',  // Yellow
+  'rgba(229, 62, 62, 0.8)',   // Red
+  'rgba(128, 90, 213, 0.8)',  // Purple
+  'rgba(237, 137, 54, 0.8)',  // Orange
+  'rgba(66, 153, 225, 0.8)',  // Light blue
 ];
 ```
 
-**All Behaviors**:
-- Auto-detection of chartable data
-- Responsive charts (width adapts to container)
-- Legend with color squares
-- Tooltips on hover
-- Chart title from query context
-- Fallback to table if data not chartable
-- Maximum 8 categories (more → "Show table instead")
+Pie charts get per-slice colors (all 8 colors used for data points). Bar/Line get per-dataset color (one color per dataset, cycling through array).
+
+### 3. Chart Registration
+
+```typescript
+ChartJS.register(
+  CategoryScale, LinearScale, BarElement, LineElement,
+  PointElement, ArcElement, Title, Tooltip, Legend
+);
+```
+All Chart.js components registered at module level (required for tree-shaking).
+
+### 4. QueryResultDisplay (ChatMessage.tsx)
+
+- Renders SQL code block + row count stats
+- Shows paginated result table (all rows, no client-side pagination in this component)
+- CSV download button: `Blob + URL.createObjectURL` download with timestamp filename `query_result_YYYYMMDDTHHMMSS.csv`
+- Embeds `<QueryChart query={query} />` below the table
 
 ---
 
-### 2. Chat Message Integration (ChatMessage.tsx)
+## Dependencies
 
-**Purpose**: Integrates chart rendering within message display
-
-**Complete Flow**:
-1. Render assistant message text (markdown)
-2. If message has executedQueries with results:
-   - For each query result:
-     - Check if data is chartable (has numeric columns)
-     - If chartable: render QueryChart component
-     - Always render table below chart
-     - Add CSV export button
-
-**All Behaviors**:
-- Chart displayed above table
-- Both visualizations shown (chart + table)
-- CSV export works for both
-- Chart collapses on mobile (<768px)
+**Frontend NPM packages**:
+- `chart.js` — chart rendering
+- `react-chartjs-2` — React wrapper for Chart.js (Bar, Line, Pie components)
 
 ---
 
-## Usage Across Projects
+## ### db-chat-nl-master Implementation
 
-**Used in**:
-- [db-chat-nl-master](../projects/db-chat-nl-master/README.md) - Query result visualization
-
----
-
-## Related Technologies
-
-- **[Chart.js](../technologies/chartjs.md)** - Charting library
-- **[React Hooks](../technologies/react-hooks.md)** - Component state
+- Chart hidden by default — user clicks "Show Chart" to reveal (avoids visual clutter in chat)
+- Pie chart restricted to single-dataset results (prevents confusing multi-series pies)
+- `responsive: true, maintainAspectRatio: false` — charts fill `.chart-wrapper` container
+- CSV export generates filename like `query_result_20240315T143022.csv`
+- `memo` wrapping on `ChatMessage` prevents re-render during streaming

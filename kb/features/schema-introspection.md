@@ -1,20 +1,19 @@
 # Schema Introspection
 
-**uses**: [[postgresql]], [[fastapi]], [[sqlalchemy]]
+**uses**: [[fastapi]], [[duckdb]], [[postgresql]], [[azure-sql]], [[pydantic]]
 
 ---
 
 ## Overview
 
-Multi-database schema discovery and introspection supporting PostgreSQL, DuckDB, and Azure SQL. Dynamically extracts table structures, column types, relationships, and sample data for AI context generation.
+Automatic database schema discovery across three database backends (DuckDB, Azure SQL Server, PostgreSQL). The extracted schema is provided to Claude as a compact string representation for SQL generation context, plus served via REST endpoints for frontend schema display.
 
 **Key characteristics**:
-- Abstract base class pattern for database service implementations
-- Schema caching with 5-minute TTL
-- Approximate row counts (instant, no full table scan)
-- Sample data extraction (top 5 rows per table)
-- Dataclass representation for LLM context
-- Support for multiple database dialects (PostgreSQL, T-SQL, DuckDB SQL)
+- Unified `DatabaseSchema` / `TableSchema` / `ColumnSchema` Pydantic models across all backends
+- `get_schema(refresh=False)` — cached by default, force refresh via parameter
+- `to_compact_string()` produces schema representation for LLM prompt
+- `get_all_samples_for_prompt(limit_per_table=3)` — sample rows for LLM context
+- Schema exposed via `GET /database/schema` and `GET /database/info`
 
 ---
 
@@ -23,195 +22,112 @@ Multi-database schema discovery and introspection supporting PostgreSQL, DuckDB,
 ```
 backend/app/
   services/
-    database_base.py       # Abstract schema introspection interface
-    database_pg.py         # PostgreSQL implementation
-    database_azure.py      # Azure SQL implementation
+    database.py           # DuckDB — INFORMATION_SCHEMA + local file introspection
+    database_azure.py     # Azure SQL Server — sys.tables + sys.columns + FK detection
+    database_pg.py        # PostgreSQL — information_schema queries
+    database_base.py      # BaseDatabaseService ABC — defines interface
+  models/
+    database.py           # DatabaseSchema, TableSchema, ColumnSchema dataclasses
   api/
-    routes.py              # Schema endpoint (GET /schema)
+    routes.py             # GET /database/schema, GET /database/info endpoints
 ```
 
 ---
 
 ## Implementation Patterns
 
-### 1. PostgreSQL Schema Introspection (database_pg.py)
+### 1. Data Models (models/database.py)
 
-**Purpose**: PostgreSQL-specific schema introspection using information_schema and pg_class
-
-**Interface**:
-```python
-class PostgresDatabaseService(DatabaseService):
-    def get_schema(self) -> DatabaseSchema
-    def _get_approximate_row_count(self, table_name: str) -> int
-```
-
-**Complete Flow - get_schema()**:
-1. Query information_schema.tables for all tables in 'public' schema
-2. For each table:
-   a. Query information_schema.columns for column metadata (name, type, nullable, default)
-   b. Call _get_approximate_row_count(table_name) using pg_class.reltuples
-   c. Get sample data: SELECT * FROM table LIMIT 5
-   d. Build TableSchema object with columns and samples
-3. Return DatabaseSchema with list of tables
-
-**SQL Queries**:
-```sql
--- Get tables
-SELECT table_name FROM information_schema.tables
-WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-
--- Get columns
-SELECT column_name, data_type, is_nullable, column_default
-FROM information_schema.columns
-WHERE table_name = %s AND table_schema = 'public'
-ORDER BY ordinal_position
-
--- Get approximate row count (instant, no full scan)
-SELECT reltuples::bigint FROM pg_class WHERE relname = %s
-
--- Get sample data
-SELECT * FROM {table_name} LIMIT 5
-```
-
-**All Behaviors**:
-- Approximate row counts from pg_class.reltuples (instant, updated by ANALYZE)
-- Sample data limited to 5 rows per table
-- Column metadata includes: name, data_type, nullable, default value
-- Schema filtered to 'public' schema only
-- Returns dataclass objects for type safety
-
----
-
-### 2. Azure SQL Schema Introspection (database_azure.py)
-
-**Purpose**: Azure SQL-specific schema introspection using INFORMATION_SCHEMA
-
-**Interface**:
-```python
-class AzureSQLDatabaseService(DatabaseService):
-    def get_schema(self) -> DatabaseSchema
-```
-
-**SQL Queries**:
-```sql
--- Get tables
-SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
-WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA = 'dbo'
-
--- Get columns
-SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT
-FROM INFORMATION_SCHEMA.COLUMNS
-WHERE TABLE_NAME = @p1 AND TABLE_SCHEMA = 'dbo'
-ORDER BY ORDINAL_POSITION
-
--- Get row count (exact, requires table scan)
-SELECT COUNT(*) FROM {table_name}
-
--- Get sample data (T-SQL syntax)
-SELECT TOP 5 * FROM {table_name}
-```
-
-**All Behaviors**:
-- T-SQL syntax (TOP N instead of LIMIT)
-- Exact row counts (COUNT(*) - slow for large tables)
-- Schema filtered to 'dbo' schema
-- Uses pyodbc parameter binding (@p1, @p2)
-
----
-
-### 3. Abstract Base Class (database_base.py)
-
-**Purpose**: Defines interface for all database service implementations
-
-**Interface**:
-```python
-class DatabaseService(ABC):
-    @abstractmethod
-    def get_schema(self) -> DatabaseSchema
-
-    @abstractmethod
-    def execute_query(self, query: str) -> QueryResult
-
-    @property
-    @abstractmethod
-    def db_type(self) -> str
-
-    @property
-    @abstractmethod
-    def database_id(self) -> str
-```
-
-**Dataclass Definitions**:
 ```python
 @dataclass
 class ColumnSchema:
     name: str
     data_type: str
-    nullable: bool
-    default: Optional[str] = None
+    is_nullable: bool = True
+    is_primary_key: bool = False
+    is_foreign_key: bool = False
+    foreign_key_reference: Optional[str] = None  # e.g. "other_table.id"
 
 @dataclass
 class TableSchema:
     name: str
-    columns: list[ColumnSchema]
-    row_count: int
-    sample_data: Optional[list[dict]] = None
+    schema_name: str = "main"
+    columns: list[ColumnSchema] = field(default_factory=list)
+    row_count: Optional[int] = None
+
+    @property
+    def full_name(self) -> str:
+        return f"{self.schema_name}.{self.name}" if self.schema_name else self.name
 
 @dataclass
 class DatabaseSchema:
-    tables: list[TableSchema]
+    database_name: str
+    tables: list[TableSchema] = field(default_factory=list)
+
+    def to_compact_string(self) -> str:
+        # Produces: "table_name (col1 TYPE, col2 TYPE, ...) [N rows]"
+        # Format designed to minimize tokens while preserving structure
 ```
 
----
+### 2. DuckDB Introspection (database.py)
 
-### 4. Schema API Endpoint (routes.py)
+Uses DuckDB's `INFORMATION_SCHEMA.COLUMNS` and `INFORMATION_SCHEMA.TABLE_CONSTRAINTS` / `KEY_COLUMN_USAGE` for PK/FK detection.
 
-**Purpose**: FastAPI endpoint returning schema as JSON
+**Schema cache**: stored in `self._schema: Optional[DatabaseSchema]` — cleared on table load/remove.
 
-**Interface**:
+### 3. Azure SQL Server Introspection (database_azure.py)
+
+Uses `INFORMATION_SCHEMA.COLUMNS` for column listing, `sys.partitions` for approximate row counts (faster than `COUNT(*)`):
+```sql
+SELECT t.name, SUM(p.rows)
+FROM sys.tables t
+INNER JOIN sys.partitions p ON t.object_id = p.object_id
+WHERE p.index_id IN (0, 1)
+GROUP BY t.name
+```
+Column details from `INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = %s ORDER BY ORDINAL_POSITION`.
+
+**Column naming special case**: Azure Ipswich database has prefixed column names like `access.fan_id`. `AzureSQLDatabaseService` preserves these with dots. `SchemaAnalyzer` in `learning_store.py` detects >50% prefixed columns and injects hint: "ALWAYS use [brackets] around column names: `SELECT [access.fan_id] FROM access`"
+
+**PK detection**: simple heuristic — column name ending in `.id` treated as primary key (e.g., `access.fan_id.lower().endswith('.id') == True`).
+
+### 4. PostgreSQL Introspection (database_pg.py)
+
+Uses `information_schema.columns WHERE table_schema = 'public'` ordered by `ordinal_position`. Row counts from `pg_class.reltuples::bigint` (approximate, instant — avoids `COUNT(*)` scan). PK detection: simple heuristic — `col_name.lower() == 'id'`.
+
+### 5. Schema API Endpoints (routes.py)
+
 ```python
-@app.get("/schema")
-async def get_schema(database: DatabaseService = Depends(get_database_service)) -> dict
+GET /database/schema
+# Returns full schema as nested JSON with columns, types, pk/fk flags
+
+GET /database/info
+# Returns table list with row counts
+
+GET /database/tables
+# Returns loaded table names (DuckDB only)
+
+POST /database/refresh-schema
+# Forces schema refresh: db_service.get_schema(refresh=True)
 ```
 
-**Complete Flow**:
-1. Get database service from dependency injection
-2. Call database.get_schema()
-3. Convert DatabaseSchema to dict
-4. Return as JSON
+---
 
-**All Behaviors**:
-- Public endpoint (no authentication required)
-- Returns full schema including sample data
-- Used by frontend to display database structure
-- Cached in memory (schema object cached for 5 minutes)
+## Integration Points
+
+**LLM prompt injection** (llm.py):
+```python
+schema = db_service.get_schema()
+sample_data = db_service.get_all_samples_for_prompt(limit_per_table=3)
+# schema.to_compact_string() + sample_data → injected into Claude system prompt
+```
+
+**SchemaAnalyzer** (learning_store.py): reads schema to detect column naming patterns, relationships, and datetime columns; generates SQL hints for LLM.
 
 ---
 
-## Usage Across Projects
+## ### db-chat-nl-master Implementation
 
-**Used in**:
-- [db-chat-nl-master](../projects/db-chat-nl-master/README.md) - Schema context for NL-to-SQL
-
----
-
-## Related Technologies
-
-- **[PostgreSQL](../technologies/postgresql.md)** - Database introspection
-- **[FastAPI](../technologies/fastapi.md)** - Schema API endpoint
-
----
-
-## Variants
-
-### Variant 1: information_schema (Current)
-- **When to use**: Standard SQL databases (PostgreSQL, MySQL, SQL Server)
-- **Trade-offs**:
-  - ✅ Pros: Standard SQL, portable, comprehensive metadata
-  - ❌ Cons: Slower than system catalogs, limited to SQL databases
-
-### Variant 2: Database-specific catalogs
-- **When to use**: Performance-critical introspection, database-specific features
-- **Trade-offs**:
-  - ✅ Pros: Faster, more detailed metadata, database-optimized
-  - ❌ Cons: Not portable, requires database-specific code
+- Schema used as LLM context at every request (not cached across requests — fetched fresh per `stream_chat()` call)
+- `get_all_samples_for_prompt(limit_per_table=3)` — 3 sample rows per table injected alongside schema
+- Azure SQL Server schema required bracket notation detection due to `access.fan_id`-style column names in Ipswich fan database

@@ -5,56 +5,28 @@
 
 This project implements the following capabilities:
 
-## Authentication
-Complete implementation patterns: [authentication.md](../../features/authentication.md)
-
-User authentication with session/token management and role-based access control.
-
-## Conversation CRUD
-Complete implementation patterns: [conversation-crud.md](../../features/conversation-crud.md)
-
-Persistent storage and retrieval of conversation history.
-
-## Natural Language SQL
+## natural-language-sql
 Complete implementation patterns: [natural-language-sql.md](../../features/natural-language-sql.md)
 
-AI-powered conversion of natural language questions to SQL queries using Claude API with Tool Use.
+## sse-streaming
+Complete implementation patterns: [sse-streaming.md](../../features/sse-streaming.md)
 
-## Schema Introspection
-Complete implementation patterns: [schema-introspection.md](../../features/schema-introspection.md)
+## authentication
+Complete implementation patterns: [authentication.md](../../features/authentication.md)
 
-Dynamic database schema discovery and metadata extraction.
+## conversation-crud
+Complete implementation patterns: [conversation-crud.md](../../features/conversation-crud.md)
 
-## Data Streaming
-Complete implementation patterns: [data-streaming.md](../../features/data-streaming.md)
+## query-intelligence
+Complete implementation patterns: [query-intelligence.md](../../features/query-intelligence.md)
 
-Real-time Server-Sent Events (SSE) streaming for chat responses.
-
-## Admin Panel
-Complete implementation patterns: [admin-panel.md](../../features/admin-panel.md)
-
-Admin interface for viewing all user conversations.
-
-## Query Validation
-Complete implementation patterns: [query-validation.md](../../features/query-validation.md)
-
-Schema-based SQL validation with error context generation.
-
-## Learning Store
+## learning-store
 Complete implementation patterns: [learning-store.md](../../features/learning-store.md)
 
-Persistent storage of successful query patterns for few-shot learning.
+## schema-introspection
+Complete implementation patterns: [schema-introspection.md](../../features/schema-introspection.md)
 
-## Real-Time Chat
-Complete implementation patterns: [real-time-chat.md](../../features/real-time-chat.md)
-
-Interactive chat interface with streaming, clarification requests, and history.
-
-## Data Visualization
-Complete implementation patterns: [data-visualization.md](../../features/data-visualization.md)
-
-Automatic chart generation for query results using Chart.js.
+## admin-panel
+Complete implementation patterns: [admin-panel.md](../../features/admin-panel.md)
 
 ---
-
-**Note**: For complete implementation patterns, code examples, and integration details, see the linked feature documentation files.

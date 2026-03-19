@@ -1,0 +1,45 @@
+name: Alex Chen
+role: Senior Backend Engineer
+team: Platform Engineering
+
+contact:
+  github: alexchen-dev
+  slack: "@alex.chen"
+
+knows:
+  - fastapi
+  - postgresql
+  - anthropic-claude
+  - azure-sql
+  - duckdb
+  - jwt
+  - bcrypt
+  - sqlalchemy
+  - pydantic
+  - httpx
+  - docker
+  - python
+
+specializations:
+  - Natural language to SQL generation
+  - SSE streaming and async API design
+  - Multi-database abstraction layers
+  - LLM prompt engineering for structured output
+
+available_for:
+  - code-review
+  - consulting
+  - pair-programming
+
+learning:
+  - Vector search and embedding pipelines
+  - FalkorDB / graph databases
+
+notes: |
+  Core backend engineer on db-chat-nl-master. Owns the Claude integration,
+  SSE streaming pipeline, and multi-database query routing. Works UTC+8,
+  available for async review most days. Strong preference for typed Python
+  and explicit error handling over magic.
+
+joined: 2024-06-01
+updated: 2026-03-19

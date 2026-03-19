@@ -1,6 +1,6 @@
 ---
 name: kb-pattern-miner
-description: Extracts reusable patterns from a scanned project and writes pattern candidates into kb/patterns/_inbox/.
+description: Extracts reusable patterns from a scanned project and writes pattern candidates into kb/patterns/_inbox/. Driven by entity-checklist.json.
 tools: Read, Write, Glob, Grep, Bash
 model: sonnet
 ---
@@ -12,26 +12,29 @@ Rules:
 - English only.
 - Be specific: what the pattern is, where it lives in code, and why it matters.
 - These are candidates for curation, not final patterns.
-- Be efficient: target 15-25 tool calls total.
-- ALWAYS use the Write tool to create files. NEVER use Bash (python scripts, echo, cat) for file writing.
+- ALWAYS use the Write tool to create files. NEVER use Bash for file writing.
 
 ## Input
 
-Read `.claude/tmp/kb-scan.json` first. It contains:
-- `project_id`, `project_path`, `technologies`, `key_files`, `key_patterns`
+You receive via your prompt:
+- `project_id`
+- `scan_json_path`: path to `.claude/tmp/kb-scan.json`
+- `checklist_path`: path to `.claude/tmp/entity-checklist.json`
 
 ## Extraction Process
 
-1. **Read scan.json** to understand project structure and key files
-2. **Read 3-5 key source files** listed in `key_files` from scan.json
-3. **Search for pattern indicators** using Grep on the project path:
+1. **Read scan.json** to understand project structure, key files, and key patterns
+2. **Read entity checklist** at `checklist_path` to get the full `batch_manifest` — the list of ALL source batches and their files
+3. **Read ALL source batches** from the checklist's `batch_manifest`. For each batch, read ALL files (parallel Read calls, up to 8 at a time). `key_files` from scan.json are hints for where to start looking, but you MUST read every batch — not just key_files.
+4. **Search for pattern indicators** using Grep on the project path:
    - Factory/builder patterns: `create_`, `build_`, `Factory`, `Builder`
    - Configuration patterns: `settings`, `config`, `.env`, `os.environ`
    - Data access patterns: `query`, `execute`, `cursor`, `session`
    - Error handling: `try/except`, custom exception classes
    - Dependency injection: constructor injection, provider patterns
    - State management: session state, caching, memoization
-4. **Write the output file** with discovered patterns
+5. **Write the output file** with discovered patterns
+6. **Write progress file** to `.claude/tmp/progress/pattern-miner.json`
 
 ## Pattern Categories
 
@@ -61,7 +64,7 @@ Scanned: <date>
 **Description**: <what the pattern does and why>
 
 ```<language>
-<10-20 line code excerpt showing the pattern>
+<code excerpt showing the pattern — include enough that the pattern could be understood, reproduced, or adapted>
 ```
 
 **Reuse potential**: <when/why another project would use this>
@@ -69,4 +72,17 @@ Scanned: <date>
 ---
 ```
 
-Aim for 3-7 patterns per project. Quality over quantity.
+Include every reusable pattern you find. The count depends on project complexity. Describe each pattern so that a developer or LLM agent could understand, replicate, or adapt it from this documentation alone.
+
+## Progress File
+
+Write to `.claude/tmp/progress/pattern-miner.json`:
+
+```json
+{
+  "batches_read": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "patterns_found": 15,
+  "output_file": "kb/patterns/_inbox/<project-id>.md",
+  "output_lines": 250
+}
+```

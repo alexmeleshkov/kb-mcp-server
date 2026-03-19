@@ -1,0 +1,31 @@
+{
+  "batches_read": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+  "patterns_found": 14,
+  "output_files": [
+    "kb/patterns/_inbox/ac-module-module-federation-remote.md",
+    "kb/patterns/_inbox/ac-module-flow-dispatcher.md",
+    "kb/patterns/_inbox/ac-module-useStepper.md",
+    "kb/patterns/_inbox/ac-module-mobx-observer.md",
+    "kb/patterns/_inbox/ac-module-stripe-dual-path.md",
+    "kb/patterns/_inbox/ac-module-useCaptcha-isDummy.md",
+    "kb/patterns/_inbox/ac-module-logo-upload-pipeline.md",
+    "kb/patterns/_inbox/ac-module-auth-aware-analytics.md",
+    "kb/patterns/_inbox/ac-module-session-storage-persistence.md",
+    "kb/patterns/_inbox/ac-module-progressive-form-reveal.md",
+    "kb/patterns/_inbox/ac-module-svg-donut-progress.md",
+    "kb/patterns/_inbox/ac-module-conditional-route-restriction.md",
+    "kb/patterns/_inbox/ac-module-external-oauth.md",
+    "kb/patterns/_inbox/ac-module-utm-persistence.md",
+    "kb/patterns/_inbox/ac-module-3zone-header-layout.md",
+    "kb/patterns/_inbox/ac-module-invite-based-signup.md",
+    "kb/patterns/_inbox/ac-module-plan-selection-context-aware.md",
+    "kb/patterns/_inbox/ac-module-lazy-modal.md"
+  ],
+  "categories": [
+    "Architecture",
+    "State Management",
+    "Data Access",
+    "Configuration"
+  ],
+  "project_id": "ac-module"
+}

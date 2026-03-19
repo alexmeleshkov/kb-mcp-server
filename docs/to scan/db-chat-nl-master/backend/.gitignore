@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+env/
+.env
+
+# Uploads (user data)
+uploads/*.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Keep static folder for deployment (built from frontend)
+# static/
+
+# DuckDB database files
+uploads/*.duckdb
+uploads/*.duckdb.wal

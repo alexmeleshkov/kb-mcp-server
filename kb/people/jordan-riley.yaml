@@ -1,0 +1,42 @@
+name: Jordan Riley
+role: Frontend Engineer
+team: Growth Engineering
+
+contact:
+  github: jordanriley-fe
+  slack: "@jordan.riley"
+
+knows:
+  - react
+  - mobx
+  - vite
+  - stripe
+  - react-router-dom
+  - react-google-recaptcha
+  - aws-s3
+  - vite-plugin-federation
+  - javascript
+
+specializations:
+  - Module Federation remote configuration
+  - Multi-step onboarding and sign-up flows
+  - Stripe payment integration (Elements, webhooks)
+  - MobX store design for complex form state
+
+available_for:
+  - code-review
+  - consulting
+  - pair-programming
+
+learning:
+  - TypeScript migration strategies
+  - Performance profiling for large MobX observable trees
+
+notes: |
+  Lead frontend engineer on ac-module. Owns the Module Federation remote
+  setup, all sign-up flows, and the Stripe subscription purchase UI.
+  Key contact for any question about how the accounts module integrates
+  into the host shell application. Works UTC-5 (EST).
+
+joined: 2024-03-10
+updated: 2026-03-19

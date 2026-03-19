@@ -1,0 +1,483 @@
+{
+  "project_id": "ac-module",
+  "total_source_files": 136,
+  "total_batches": 17,
+  "entities": {
+    "technologies": {
+      "react": {
+        "relevant_files": [
+          "src/App.jsx",
+          "src/Routs.jsx",
+          "src/main.jsx",
+          "src/global_components/AuthoriseCustomInput/AuthoriseCustomInput.jsx",
+          "src/global_components/Background/Background.jsx",
+          "src/global_components/ListOfPlans/ListOfPlans.jsx",
+          "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx",
+          "src/global_components/PlanDescription/PlanDescription.jsx",
+          "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx",
+          "src/pages/SignUpFlowsPage/index.jsx",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx"
+        ],
+        "relevant_batches": [1, 2, 3, 4, 5, 7, 8, 12, 13, 14, 15],
+        "evidence": "React 18 with JSX components is the core UI framework throughout the entire app",
+        "dual_classification": null
+      },
+      "mobx": {
+        "relevant_files": [
+          "src/App.jsx",
+          "src/global_components/PlanDescription/PlanDescription.jsx",
+          "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx",
+          "src/pages/PlansPage/components/PlansPageContent/PlansPageContent.jsx",
+          "src/pages/SignUpFlowsPage/index.jsx",
+          "src/pages/SignUpFlowsPage/flows/Paid/PaidUserSubflow.jsx",
+          "src/pages/SignUpFlowsPage/flows/Stripe/Screens/StripeInfo.jsx",
+          "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+          "src/pages/SubscriptionsPage/components/CompletePurchaseModal/CompletePurchaseModal.jsx",
+          "src/pages/UpgradePage/components/UpgradePageContent/UpgradePageContent.jsx"
+        ],
+        "relevant_batches": [1, 3, 4, 7, 8, 14, 15, 16],
+        "evidence": "MobX with mobx-react-lite observer() wrapping is used for reactive state management across pages",
+        "dual_classification": null
+      },
+      "vite": {
+        "relevant_files": [
+          "vite.config.js",
+          "dev.js",
+          "index.html"
+        ],
+        "relevant_batches": [1, 3],
+        "evidence": "Vite is the build tool configured with module federation, Sentry plugin, and multi-environment builds",
+        "dual_classification": null
+      },
+      "stripe": {
+        "relevant_files": [
+          "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx",
+          "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+          "src/pages/SignUpFlowsPage/flows/Paid/Screens/Purchase/Purchase.jsx",
+          "src/pages/SignUpFlowsPage/flows/Stripe/StripeFlowWrapper.jsx",
+          "src/pages/SignUpFlowsPage/flows/Stripe/StripeSubflow.jsx",
+          "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.jsx"
+        ],
+        "relevant_batches": [4, 14, 15],
+        "evidence": "Stripe Elements and CardElement used for credit card payment processing in subscriptions",
+        "dual_classification": null
+      },
+      "react-router-dom": {
+        "relevant_files": [
+          "src/App.jsx",
+          "src/Routs.jsx",
+          "src/main.jsx",
+          "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx",
+          "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.jsx",
+          "src/pages/SubscriptionsPage/components/CompletePurchaseModal/CompletePurchaseModal.jsx"
+        ],
+        "relevant_batches": [1, 7, 15],
+        "evidence": "React Router v6 with useRoutes, useNavigate, NavLink used for client-side routing",
+        "dual_classification": null
+      },
+      "react-google-recaptcha": {
+        "relevant_files": [
+          "src/Hooks/useCaptcha.jsx"
+        ],
+        "relevant_batches": [5],
+        "evidence": "react-google-recaptcha integrated via useCaptcha hook on the email sign-up screen",
+        "dual_classification": null
+      },
+      "aws-s3": {
+        "relevant_files": [
+          "src/Hooks/useDefaultLogoSetup.jsx",
+          "bitbucket-pipelines.yml"
+        ],
+        "relevant_batches": [5],
+        "evidence": "AWS S3 used for logo file uploads via AWSManager and for deployment artefact storage in CI",
+        "dual_classification": null
+      },
+      "aws-cloudfront": {
+        "relevant_files": [
+          "src/global_components/GipperLogo/GipperLogo.jsx",
+          "src/Hooks/usePlansDetails.jsx",
+          "vite.config.js"
+        ],
+        "relevant_batches": [2, 6, 1],
+        "evidence": "CloudFront CDN serves static assets (logos, plan features JSON) and hosts remote federation builds",
+        "dual_classification": null
+      },
+      "vite-plugin-federation": {
+        "relevant_files": [
+          "vite.config.js"
+        ],
+        "relevant_batches": [1],
+        "evidence": "@originjs/vite-plugin-federation configures this app as a Module Federation remote exposing 8 pages",
+        "dual_classification": null
+      },
+      "sentry": {
+        "relevant_files": [
+          "vite.config.js"
+        ],
+        "relevant_batches": [1],
+        "evidence": "@sentry/vite-plugin configured for production error tracking and source map upload",
+        "dual_classification": null
+      }
+    },
+    "features": {
+      "user-login": {
+        "relevant_files": [
+          "src/pages/LoginPage/index.jsx",
+          "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx",
+          "src/Hooks/useEternalAuth.jsx",
+          "src/helpers/isUserAuthorized.js"
+        ],
+        "relevant_batches": [5, 7],
+        "evidence": "Email/password login form with external OAuth support (Fieldhouse), remember-me, token storage",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "user-registration": {
+        "relevant_files": [
+          "src/pages/SignUpFlowsPage/index.jsx",
+          "src/pages/SignUpFlowsPage/flows/Free/FreeUserFlowWrapper.jsx",
+          "src/pages/SignUpFlowsPage/flows/Free/FreeUserSubflow.jsx",
+          "src/Hooks/useCommonUserSignUpForm.jsx",
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.jsx",
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.jsx",
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.jsx"
+        ],
+        "relevant_batches": [5, 8, 9, 12],
+        "evidence": "Multi-screen sign-up flow with email validation, captcha, password, and user profile info collection",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "password-reset": {
+        "relevant_files": [
+          "src/pages/ForgotPasswordPage/index.jsx",
+          "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.jsx",
+          "src/pages/ResetPasswordPage/index.jsx",
+          "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.jsx",
+          "src/pages/SuccessResetPasswordPage/index.jsx"
+        ],
+        "relevant_batches": [7, 8, 15],
+        "evidence": "Two-step password reset: forgot-password email request then token-based password change form",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "invite-based-signup": {
+        "relevant_files": [
+          "src/pages/SignUpFlowsPage/flows/Invited/InvitedUserFlowWrapper.jsx",
+          "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedInfo/InvitedInfo.jsx",
+          "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.jsx",
+          "src/Hooks/useGetInvite.jsx"
+        ],
+        "relevant_batches": [6, 12, 13],
+        "evidence": "Workspace invitation flow: validates invite_id param, fetches invite data, collects password and user info",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "stripe-user-signup": {
+        "relevant_files": [
+          "src/pages/SignUpFlowsPage/flows/Stripe/StripeFlowWrapper.jsx",
+          "src/pages/SignUpFlowsPage/flows/Stripe/StripeSubflow.jsx",
+          "src/pages/SignUpFlowsPage/flows/Stripe/Screens/StripeInfo.jsx",
+          "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.jsx"
+        ],
+        "relevant_batches": [14, 15],
+        "evidence": "Special sign-up flow for users who purchased via Stripe before creating an account (reset-password token based)",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "onboarding-flow": {
+        "relevant_files": [
+          "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.jsx",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.jsx",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.jsx",
+          "src/Hooks/useDefaultLogoSetup.jsx",
+          "src/Hooks/useRemoveBGSession.jsx",
+          "src/Hooks/useExtractColorsSession.jsx"
+        ],
+        "relevant_batches": [5, 6, 13, 14],
+        "evidence": "Post-signup onboarding: logo upload to S3, AI background removal, color extraction, and brand color saving",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "subscription-purchase": {
+        "relevant_files": [
+          "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx",
+          "src/pages/SubscriptionsPage/index.jsx",
+          "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+          "src/pages/SubscriptionsPage/components/CompletePurchaseModal/CompletePurchaseModal.jsx"
+        ],
+        "relevant_batches": [4, 15],
+        "evidence": "Credit card and purchase-order payment flows with coupon code validation and subscription proration",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "plan-selection": {
+        "relevant_files": [
+          "src/pages/PlansPage/index.jsx",
+          "src/pages/PlansPage/components/PlansPageContent/PlansPageContent.jsx",
+          "src/global_components/ListOfPlans/ListOfPlans.jsx",
+          "src/global_components/PlanDescription/PlanDescription.jsx",
+          "src/global_components/PlanDescription/DisplayPlan.jsx",
+          "src/Hooks/usePlansDetails.jsx",
+          "src/pages/UpgradePage/index.jsx",
+          "src/pages/UpgradePage/components/UpgradePageContent/UpgradePageContent.jsx"
+        ],
+        "relevant_batches": [3, 4, 6, 7, 8, 16],
+        "evidence": "Public and authenticated plans page showing tiered pricing with upgrade capability for existing users",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "analytics-tracking": {
+        "relevant_files": [
+          "src/Hooks/useTrackSignUpEvents.jsx",
+          "src/helpers/trackAnalyticsEvents.js",
+          "src/helpers/extractUTMParams.js"
+        ],
+        "relevant_batches": [6, 7, 16, 17],
+        "evidence": "Sign-up analytics events sent to backend tracking API; UTM parameters extracted and forwarded in requests",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "module-federation": {
+        "relevant_files": [
+          "vite.config.js",
+          "src/App.jsx",
+          "src/Routs.jsx"
+        ],
+        "relevant_batches": [1],
+        "evidence": "This app is a Module Federation remote exposing 8 pages and consuming libModule, uiModule, proxyModule remotes",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      },
+      "stepper-navigation": {
+        "relevant_files": [
+          "src/Hooks/useStepper.jsx",
+          "src/Hooks/useStepperSession.jsx",
+          "src/pages/SignUpFlowsPage/flows/Free/FreeUserFlowWrapper.jsx",
+          "src/pages/SignUpFlowsPage/flows/Paid/PaidUserFlowWrapper.jsx",
+          "src/pages/SignUpFlowsPage/flows/Invited/InvitedUserFlowWrapper.jsx"
+        ],
+        "relevant_batches": [6, 12, 14],
+        "evidence": "Custom useStepper hook and session-persistent useStepperSession drive all multi-screen sign-up flows",
+        "template_sections": ["Overview", "File Structure", "Implementation Patterns", "Usage Examples"]
+      }
+    },
+    "ui_features": {
+      "sign-up-flow-ui": {
+        "relevant_files": [
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.jsx",
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.jsx",
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.jsx",
+          "src/pages/SignUpFlowsPage/components/CommonSubflowWrapper/CommonSubflowWrapper.jsx",
+          "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.jsx",
+          "src/pages/SignUpFlowsPage/components/DonutProgressBar/DonutProgressBar.jsx",
+          "src/pages/SignUpFlowsPage/components/SubflowHead/SubflowHead.jsx",
+          "src/pages/SignUpFlowsPage/components/TermsOfUse/TermsOfUse.jsx",
+          "src/pages/SignUpFlowsPage/components/SeePlansBtn/SeePlansBtn.jsx",
+          "src/pages/SignUpFlowsPage/components/InvalidInvite/InvalidInvite.jsx"
+        ],
+        "relevant_batches": [8, 9, 10, 11, 12],
+        "evidence": "Multi-screen sign-up UI with segmented progress bar, SVG donut password counter, and shared screen wrappers",
+        "style_files": [
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.scss",
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.scss",
+          "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.scss",
+          "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.scss",
+          "src/pages/SignUpFlowsPage/components/DonutProgressBar/CalculatedProgressText/CalculatedProgressText.scss"
+        ],
+        "template_sections": ["Overview", "Layout Structure", "Visual Design Patterns", "User Flows"]
+      },
+      "onboarding-ui": {
+        "relevant_files": [
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.jsx",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.jsx",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.jsx",
+          "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.jsx"
+        ],
+        "relevant_batches": [10, 11, 13, 14],
+        "evidence": "3-screen onboarding UI: file upload drop zone, before/after logo selection, 5-slot color picker containers",
+        "style_files": [
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.scss",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.scss",
+          "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.scss",
+          "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.scss"
+        ],
+        "template_sections": ["Overview", "Layout Structure", "Visual Design Patterns", "User Flows"]
+      },
+      "login-page-ui": {
+        "relevant_files": [
+          "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx",
+          "src/global_components/PublicPageHeader/PublicPageHeader.jsx",
+          "src/global_components/SignInPrompt/SignInPrompt.jsx"
+        ],
+        "relevant_batches": [4, 7],
+        "evidence": "Login form with email/password inputs, remember-me checkbox, adaptive layout for mobile vs desktop",
+        "style_files": [
+          "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.scss",
+          "src/global_components/PublicPageHeader/PublicPageHeader.scss"
+        ],
+        "template_sections": ["Overview", "Layout Structure", "Visual Design Patterns", "User Flows"]
+      },
+      "plans-page-ui": {
+        "relevant_files": [
+          "src/global_components/ListOfPlans/ListOfPlans.jsx",
+          "src/global_components/PlanDescription/PlanDescription.jsx",
+          "src/global_components/PlanDescription/DisplayPlan.jsx",
+          "src/global_components/HeaderPlansPage/HeaderPlansPage.jsx"
+        ],
+        "relevant_batches": [3, 4, 7],
+        "evidence": "Tabbed plan listing (Gipper/Touch tabs) with pricing cards, feature bullet lists, and CTA buttons",
+        "style_files": [
+          "src/global_components/ListOfPlans/ListOfPlans.scss",
+          "src/global_components/HeaderPlansPage/HeaderPlansPage.scss"
+        ],
+        "template_sections": ["Overview", "Layout Structure", "Visual Design Patterns", "User Flows"]
+      },
+      "payment-form-ui": {
+        "relevant_files": [
+          "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx",
+          "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+          "src/pages/SubscriptionsPage/components/CompletePurchaseModal/CompletePurchaseModal.jsx"
+        ],
+        "relevant_batches": [4, 15],
+        "evidence": "Payment method toggle (credit card vs PO), embedded Stripe CardElement, coupon field, order summary panel",
+        "style_files": [
+          "src/global_components/SubscriptionsContent/SubscriptionsContent.scss"
+        ],
+        "template_sections": ["Overview", "Layout Structure", "Visual Design Patterns", "User Flows"]
+      },
+      "public-layout": {
+        "relevant_files": [
+          "src/global_components/pageLayouts/PublicLayout/PublicLayout.jsx",
+          "src/global_components/Background/Background.jsx",
+          "src/global_components/BackgroundImage/BackgroundImage.jsx",
+          "src/global_components/Header/Header.jsx",
+          "src/global_components/MainContent/MainContent.jsx",
+          "src/global_components/GoBackButton/GoBackButton.jsx",
+          "src/global_components/DoubleLogoBlock/DoubleLogoBlock.jsx",
+          "src/global_components/GipperLogo/GipperLogo.jsx"
+        ],
+        "relevant_batches": [2, 3, 4],
+        "evidence": "Shared public page layout shell: 3-zone header (left/center/right), content area, two background variants",
+        "style_files": [
+          "src/global_components/pageLayouts/PublicLayout/PublicLayout.scss",
+          "src/global_components/Background/Background.scss",
+          "src/global_components/Header/Header.scss",
+          "src/global_components/MainContent/MainContent.scss"
+        ],
+        "template_sections": ["Overview", "Layout Structure", "Visual Design Patterns", "User Flows"]
+      }
+    },
+    "languages": {
+      "javascript": {
+        "relevant_files": [
+          "src/App.jsx",
+          "src/Routs.jsx",
+          "src/main.jsx",
+          "src/helpers/b64ToFile.js",
+          "src/helpers/bulkSaveWSColors.js",
+          "src/helpers/fetchWithoutAuth.js",
+          "src/helpers/trackAnalyticsEvents.js",
+          "vite.config.js",
+          "dev.js"
+        ],
+        "relevant_batches": [1, 3, 16, 17]
+      }
+    }
+  },
+  "snippet_candidates": [
+    {
+      "file": "src/Hooks/useStepper.jsx",
+      "batch_id": 6,
+      "pattern": "Generic bounded stepper hook with goNext/goPrev/goTo/reset and onChange callbacks",
+      "language": "javascript",
+      "technologies": ["react"],
+      "priority": "high",
+      "reason": "Highly reusable multi-screen navigation primitive with bounds validation and change callbacks"
+    },
+    {
+      "file": "src/Hooks/useStepperSession.jsx",
+      "batch_id": 6,
+      "pattern": "Session-persistent stepper that survives page refresh via sessionStorage",
+      "language": "javascript",
+      "technologies": ["react"],
+      "priority": "high",
+      "reason": "Extends useStepper with sessionStorage persistence — enables resumable multi-screen flows across refreshes"
+    },
+    {
+      "file": "src/Hooks/useCaptcha.jsx",
+      "batch_id": 5,
+      "pattern": "reCAPTCHA hook with isDummy mode for non-production environments",
+      "language": "javascript",
+      "technologies": ["react", "react-google-recaptcha"],
+      "priority": "high",
+      "reason": "isDummy flag cleanly disables captcha in dev/staging without commenting code"
+    },
+    {
+      "file": "src/pages/SignUpFlowsPage/components/DonutProgressBar/DonutProgressBar.jsx",
+      "batch_id": 10,
+      "pattern": "Pure SVG circular progress indicator with animated stroke, min/max range, and validation state text",
+      "language": "javascript",
+      "technologies": ["react"],
+      "priority": "high",
+      "reason": "No external charting lib, handles overflow, done-message, and colour transitions purely in SVG"
+    },
+    {
+      "file": "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+      "batch_id": 15,
+      "pattern": "Stripe CardElement integration handling both new-user signup+payment and existing-user upgrade paths",
+      "language": "javascript",
+      "technologies": ["react", "stripe"],
+      "priority": "high",
+      "reason": "Single form handles createToken, coupon validation, proration, and two distinct purchase flows"
+    },
+    {
+      "file": "vite.config.js",
+      "batch_id": 1,
+      "pattern": "Vite Module Federation remote config exposing 8 pages with environment-switched remote URLs",
+      "language": "javascript",
+      "technologies": ["vite", "vite-plugin-federation"],
+      "priority": "high",
+      "reason": "Complete MFE remote setup with dev/staging/production URL switching in a single config"
+    },
+    {
+      "file": "src/Hooks/useDefaultLogoSetup.jsx",
+      "batch_id": 5,
+      "pattern": "Logo upload pipeline: file type detection, image conversion, S3 upload, secure URL generation",
+      "language": "javascript",
+      "technologies": ["react", "aws-s3"],
+      "priority": "medium",
+      "reason": "Encapsulates full upload/replace/remove lifecycle with session storage for cross-refresh persistence"
+    },
+    {
+      "file": "src/helpers/trackAnalyticsEvents.js",
+      "batch_id": 17,
+      "pattern": "Auth-aware analytics dispatcher: uses fetchWithAuth or fetchWithoutAuth based on login state",
+      "language": "javascript",
+      "technologies": ["react"],
+      "priority": "medium",
+      "reason": "Clean pattern for firing events that must work regardless of authentication state"
+    }
+  ],
+  "batch_manifest": [
+    { "batch_id": 1, "files": ["dev.js", "index.html", "src/App.jsx", "src/Routs.jsx", "src/main.jsx", "src/global_components/AuthoriseCustomInput/AuthoriseCustomInput.jsx", "src/global_components/AuthoriseCustomInput/AuthoriseCustomInput.scss", "src/global_components/Background/Background.jsx"], "entities_touched": ["react", "mobx", "vite", "react-router-dom", "vite-plugin-federation", "module-federation"] },
+    { "batch_id": 2, "files": ["src/global_components/Background/Background.scss", "src/global_components/BackgroundImage/BackgroundImage.jsx", "src/global_components/DoubleLogoBlock/DoubleLogoBlock.jsx", "src/global_components/DoubleLogoBlock/DoubleLogoBlock.scss", "src/global_components/GipperLogo/GipperLogo.jsx", "src/global_components/GoBackButton/GoBackButton.jsx", "src/global_components/GoBackButton/GoBackButton.scss", "src/global_components/Header/Header.jsx"], "entities_touched": ["public-layout", "aws-cloudfront"] },
+    { "batch_id": 3, "files": ["src/global_components/Header/Header.scss", "src/global_components/HeaderPlansPage/HeaderPlansPage.jsx", "src/global_components/HeaderPlansPage/HeaderPlansPage.scss", "src/global_components/ListOfPlans/ListOfPlans.jsx", "src/global_components/ListOfPlans/ListOfPlans.scss", "src/global_components/MainContent/MainContent.jsx", "src/global_components/MainContent/MainContent.scss", "src/global_components/pageLayouts/PublicLayout/PublicLayout.jsx"], "entities_touched": ["plan-selection", "plans-page-ui", "public-layout"] },
+    { "batch_id": 4, "files": ["src/global_components/pageLayouts/PublicLayout/PublicLayout.scss", "src/global_components/PlanDescription/DisplayPlan.jsx", "src/global_components/PlanDescription/PlanDescription.jsx", "src/global_components/PublicPageHeader/PublicPageHeader.jsx", "src/global_components/PublicPageHeader/PublicPageHeader.scss", "src/global_components/SignInPrompt/SignInPrompt.jsx", "src/global_components/SignInPrompt/SignInPrompt.scss", "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx"], "entities_touched": ["stripe", "mobx", "plan-selection", "subscription-purchase", "plans-page-ui", "payment-form-ui", "login-page-ui"] },
+    { "batch_id": 5, "files": ["src/global_components/SubscriptionsContent/SubscriptionsContent.scss", "src/global_components/UserInfoBlock/UserInfoBlock.jsx", "src/global_components/UserInfoBlock/UserInfoBlock.scss", "src/Hooks/useCaptcha.jsx", "src/Hooks/useCommonUserSignUpForm.jsx", "src/Hooks/useDefaultLogoSetup.jsx", "src/Hooks/useEternalAuth.jsx", "src/Hooks/useExtractColorsSession.jsx"], "entities_touched": ["react-google-recaptcha", "aws-s3", "user-registration", "user-login", "onboarding-flow"] },
+    { "batch_id": 6, "files": ["src/Hooks/useExtractedColors.jsx", "src/Hooks/useGetInvite.jsx", "src/Hooks/useOutputWorkspacePlan.jsx", "src/Hooks/usePagination.jsx", "src/Hooks/usePlansDetails.jsx", "src/Hooks/useRemoveBGSession.jsx", "src/Hooks/useStepper.jsx", "src/Hooks/useStepperSession.jsx"], "entities_touched": ["invite-based-signup", "plan-selection", "onboarding-flow", "stepper-navigation", "aws-cloudfront"] },
+    { "batch_id": 7, "files": ["src/Hooks/useTrackSignUpEvents.jsx", "src/pages/ForgotPasswordPage/index.jsx", "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.jsx", "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.scss", "src/pages/LoginPage/index.jsx", "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx", "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.scss", "src/pages/PlansPage/index.jsx"], "entities_touched": ["analytics-tracking", "password-reset", "user-login", "plan-selection", "login-page-ui"] },
+    { "batch_id": 8, "files": ["src/pages/PlansPage/components/PlansPageContent/PlansPageContent.jsx", "src/pages/ResetPasswordPage/index.jsx", "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.jsx", "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.scss", "src/pages/SignUpFlowsPage/index.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.scss", "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.jsx"], "entities_touched": ["password-reset", "user-registration", "plan-selection", "mobx", "sign-up-flow-ui"] },
+    { "batch_id": 9, "files": ["src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.scss", "src/pages/SignUpFlowsPage/components/CommonScreens/Info/InfoWithProgress.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Info/MoreInfoBlock.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Info/NameBlock.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Info/OrganizationBlock.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Info/RoleBlock.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Info/SubmitButton.jsx", "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.jsx"], "entities_touched": ["user-registration", "sign-up-flow-ui"] },
+    { "batch_id": 10, "files": ["src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.scss", "src/pages/SignUpFlowsPage/components/CommonSubflowWrapper/CommonSubflowWrapper.jsx", "src/pages/SignUpFlowsPage/components/DonutProgressBar/DonutProgressBar.jsx", "src/pages/SignUpFlowsPage/components/DonutProgressBar/CalculatedProgressText/CalculatedProgressText.jsx", "src/pages/SignUpFlowsPage/components/DonutProgressBar/CalculatedProgressText/CalculatedProgressText.scss", "src/pages/SignUpFlowsPage/components/DoubleLogoBlock/DoubleLogoBlock.jsx", "src/pages/SignUpFlowsPage/components/InputWithDonutCounter/InputWithDonutCounter.jsx", "src/pages/SignUpFlowsPage/components/InvalidInvite/InvalidInvite.jsx"], "entities_touched": ["sign-up-flow-ui", "onboarding-ui", "user-registration"] },
+    { "batch_id": 11, "files": ["src/pages/SignUpFlowsPage/components/InvalidInvite/InvalidInvite.scss", "src/pages/SignUpFlowsPage/components/InviteSubtitle/InviteSubtitle.jsx", "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.jsx", "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.scss", "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.jsx", "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.scss", "src/pages/SignUpFlowsPage/components/SeePlansBtn/SeePlansBtn.jsx", "src/pages/SignUpFlowsPage/components/SeePlansBtn/SeePlansBtn.scss"], "entities_touched": ["invite-based-signup", "sign-up-flow-ui", "onboarding-ui"] },
+    { "batch_id": 12, "files": ["src/pages/SignUpFlowsPage/components/SimpleArrow/SimpleArrow.jsx", "src/pages/SignUpFlowsPage/components/SubflowHead/SubflowHead.jsx", "src/pages/SignUpFlowsPage/components/SubflowHead/SubflowHead.scss", "src/pages/SignUpFlowsPage/components/TermsOfUse/TermsOfUse.jsx", "src/pages/SignUpFlowsPage/components/TermsOfUse/TermsOfUse.scss", "src/pages/SignUpFlowsPage/flows/Free/FreeUserFlowWrapper.jsx", "src/pages/SignUpFlowsPage/flows/Free/FreeUserSubflow.jsx", "src/pages/SignUpFlowsPage/flows/Invited/InvitedUserFlowWrapper.jsx"], "entities_touched": ["user-registration", "invite-based-signup", "stepper-navigation", "sign-up-flow-ui"] },
+    { "batch_id": 13, "files": ["src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedInfo/InvitedInfo.jsx", "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.jsx", "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.scss", "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx", "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.jsx", "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.scss", "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.jsx", "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.scss"], "entities_touched": ["invite-based-signup", "onboarding-flow", "onboarding-ui", "aws-s3"] },
+    { "batch_id": 14, "files": ["src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.jsx", "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.scss", "src/pages/SignUpFlowsPage/flows/Paid/PaidUserFlowWrapper.jsx", "src/pages/SignUpFlowsPage/flows/Paid/PaidUserSubflow.jsx", "src/pages/SignUpFlowsPage/flows/Paid/Screens/Info/PaidInfoScreen.jsx", "src/pages/SignUpFlowsPage/flows/Paid/Screens/Purchase/Purchase.jsx", "src/pages/SignUpFlowsPage/flows/Stripe/StripeFlowWrapper.jsx", "src/pages/SignUpFlowsPage/flows/Stripe/StripeSubflow.jsx"], "entities_touched": ["onboarding-flow", "onboarding-ui", "user-registration", "stripe-user-signup", "subscription-purchase", "stepper-navigation", "mobx"] },
+    { "batch_id": 15, "files": ["src/pages/SignUpFlowsPage/flows/Stripe/Screens/StripeInfo.jsx", "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.jsx", "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.scss", "src/pages/SubscriptionsPage/index.jsx", "src/pages/SubscriptionsPage/components/CompletePurchaseModal/CompletePurchaseModal.jsx", "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx", "src/pages/SuccessResetPasswordPage/SuccessResetPassword.scss", "src/pages/SuccessResetPasswordPage/index.jsx"], "entities_touched": ["stripe-user-signup", "subscription-purchase", "stripe", "mobx", "password-reset", "payment-form-ui"] },
+    { "batch_id": 16, "files": ["src/pages/UpgradePage/index.jsx", "src/pages/UpgradePage/components/UpgradePageContent/UpgradePageContent.jsx", "src/helpers/b64ToFile.js", "src/helpers/bulkSaveWSColors.js", "src/helpers/checkIsBGRemovable.js", "src/helpers/extractUTMParams.js", "src/helpers/fetchWithoutAuth.js", "src/helpers/fileHelpers.js"], "entities_touched": ["plan-selection", "mobx", "onboarding-flow", "analytics-tracking"] },
+    { "batch_id": 17, "files": ["src/helpers/getFileFormat.js", "src/helpers/getFlowInfo.js", "src/helpers/getPlanName.js", "src/helpers/getRedirectProjectUrl.js", "src/helpers/getUrlParam.js", "src/helpers/isNeedRedirectAccounts.js", "src/helpers/isUserAuthorized.js", "src/helpers/trackAnalyticsEvents.js"], "entities_touched": ["user-registration", "user-login", "analytics-tracking", "module-federation"] }
+  ],
+  "coverage_summary": {
+    "files_assigned": 130,
+    "files_unassigned": 6,
+    "unassigned_files": [
+      "src/global_components/DoubleLogoBlock/DoubleLogoBlock.scss",
+      "src/global_components/GoBackButton/GoBackButton.scss",
+      "src/global_components/SignInPrompt/SignInPrompt.scss",
+      "src/global_components/UserInfoBlock/UserInfoBlock.scss",
+      "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.scss",
+      "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.scss"
+    ]
+  }
+}

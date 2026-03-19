@@ -1,0 +1,121 @@
+{
+  "batch_worklist": {
+    "1": "read",
+    "2": "read",
+    "3": "read",
+    "4": "read",
+    "5": "read",
+    "6": "read",
+    "7": "read",
+    "8": "read",
+    "9": "read",
+    "10": "read",
+    "11": "read",
+    "12": "read",
+    "13": "read",
+    "14": "read",
+    "15": "read",
+    "16": "read",
+    "17": "read"
+  },
+  "candidates_from_checklist": 8,
+  "additional_candidates_found": 1,
+  "recovered_from_previous": 0,
+  "snippets_processed": [
+    {
+      "candidate": "Vite Module Federation remote config exposing 8 pages with environment-switched remote URLs",
+      "file": "vite.config.js",
+      "decision": "written",
+      "reason": "Complete MFE remote setup with 5-environment URL switching, Sentry gating, and shared singleton modules — not reproducible from Vite docs"
+    },
+    {
+      "candidate": "Generic bounded stepper hook with goNext/goPrev/goTo/reset and onChange callbacks",
+      "file": "src/Hooks/useStepper.jsx",
+      "decision": "written",
+      "reason": "Highly reusable multi-screen navigation primitive with bounds validation; combined with useStepperSession for session persistence pattern"
+    },
+    {
+      "candidate": "Session-persistent stepper that survives page refresh via sessionStorage",
+      "file": "src/Hooks/useStepperSession.jsx",
+      "decision": "written",
+      "reason": "Included as part of the useStepper snippet (companion hooks)"
+    },
+    {
+      "candidate": "reCAPTCHA hook with isDummy mode for non-production environments",
+      "file": "src/Hooks/useCaptcha.jsx",
+      "decision": "written",
+      "reason": "isDummy flag cleanly disables captcha in dev/staging without commenting code — non-obvious but highly reusable pattern"
+    },
+    {
+      "candidate": "Pure SVG circular progress indicator with animated stroke, min/max range, and validation state text",
+      "file": "src/pages/SignUpFlowsPage/components/DonutProgressBar/DonutProgressBar.jsx",
+      "decision": "written",
+      "reason": "No external charting lib, handles overflow, done-message, and colour transitions purely in SVG — unique implementation"
+    },
+    {
+      "candidate": "Stripe CardElement integration handling both new-user signup+payment and existing-user upgrade paths",
+      "file": "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+      "decision": "written",
+      "reason": "Single form handles createToken, coupon validation, proration, and two distinct purchase flows — significant non-obvious integration"
+    },
+    {
+      "candidate": "Logo upload pipeline: file type detection, image conversion, S3 upload, secure URL generation",
+      "file": "src/Hooks/useDefaultLogoSetup.jsx",
+      "decision": "written",
+      "reason": "Encapsulates full upload/replace/remove lifecycle with session storage for cross-refresh persistence"
+    },
+    {
+      "candidate": "Auth-aware analytics dispatcher: uses fetchWithAuth or fetchWithoutAuth based on login state",
+      "file": "src/helpers/trackAnalyticsEvents.js",
+      "decision": "written",
+      "reason": "Clean pattern for firing events that must work regardless of authentication state; combined with useTrackSignUpEvents and extractUTMParams"
+    },
+    {
+      "candidate": "Flow dispatcher pattern: single SignUpFlowsPage routes to 5 different flow wrappers based on URL/context",
+      "file": "src/pages/SignUpFlowsPage/index.jsx",
+      "decision": "written",
+      "reason": "Additional candidate found during batch reading — static map + URL inspector eliminates router duplication for 5 sign-up variants"
+    },
+    {
+      "candidate": "Multi-session-state onboarding orchestrator with 5 independent session keys",
+      "file": "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx",
+      "decision": "written",
+      "reason": "Additional candidate found during batch reading — complex multi-hook state management with BG removal fallback, pre-color-extraction, and atomic cleanup"
+    },
+    {
+      "candidate": "Segmented progressbar component (curr/max steps)",
+      "file": "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.jsx",
+      "decision": "skipped",
+      "reason": "Standard Array.from + map pattern — reproducible from any tutorial"
+    },
+    {
+      "candidate": "extractUTMParams from localStorage",
+      "file": "src/helpers/extractUTMParams.js",
+      "decision": "skipped",
+      "reason": "Included as part of analytics dispatcher snippet — not worth a standalone snippet"
+    },
+    {
+      "candidate": "b64ToFile conversion utility",
+      "file": "src/helpers/b64ToFile.js",
+      "decision": "skipped",
+      "reason": "4-line fetch(dataURL) + blob + File constructor — well-known idiom, no project-specific logic"
+    }
+  ],
+  "created": [
+    "kb/languages/javascript/snippets/vite-module-federation-remote-multi-env.md",
+    "kb/languages/javascript/snippets/react-useStepper-bounded-step-navigation.md",
+    "kb/languages/javascript/snippets/react-useCaptcha-dummy-mode.md",
+    "kb/languages/javascript/snippets/react-signup-flow-dispatcher.md",
+    "kb/languages/javascript/snippets/react-svg-donut-progress-bar.md",
+    "kb/languages/javascript/snippets/stripe-cardElement-dual-path-subscription.md",
+    "kb/languages/javascript/snippets/react-s3-logo-upload-session-pipeline.md",
+    "kb/languages/javascript/snippets/react-auth-aware-analytics-dispatcher.md",
+    "kb/languages/javascript/snippets/react-onboarding-flow-multi-session-state.md"
+  ],
+  "updated": [],
+  "snippets_written": 9,
+  "snippets_skipped_already_existed": 0,
+  "snippets_skipped_generic": 3,
+  "batches_read": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+  "total_batches": 17
+}

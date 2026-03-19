@@ -54,7 +54,7 @@ The `ai-knowledge-db` repository stores knowledge about projects, features, tech
 - Protocol by Anthropic for connecting tools to Claude agents
 - The MCP server exposes "tools" (functions) that Claude can call
 - Python SDK: `mcp` package
-- Our MCP server will expose tools like: `search_kb`, `find_projects_by_technology`, `get_feature_details`, etc.
+- Our MCP server exposes 5 tools: `kb_schema`, `kb_query`, `kb_search`, `kb_snippet`, `kb_read_entity`
 
 ### Python
 - Primary language for everything in this repo
@@ -73,69 +73,70 @@ The `ai-knowledge-db` repository stores knowledge about projects, features, tech
 ## Architecture
 
 ```
-ai-knowledge-db/          ← Source of truth for KB content (separate repo)
-  docs/kb/
-    projects/*/meta.yaml  ← Project metadata (technologies, capabilities)
-    features/*.md         ← Abstract feature documentation
-    technologies/*.md     ← Technology implementation guides
-    languages/*/snippets/ ← Code examples
+Project source code        ← Any project to document
+  (e.g. docs/to scan/my-project/)
 
-          ↓  (import pipeline reads these files)
+          ↓  (/scan skill — 5 agents generate KB files)
 
-kb-mcp-server/            ← This repo
-  import/                 ← Reads KB files → populates FalkorDB
-  server/                 ← MCP server → agents query FalkorDB
+kb-mcp-server/kb/         ← KB content files (this repo)
+  projects/*/meta.yaml    ← Project metadata (uses, has)
+  features/*.md           ← Feature documentation
+  technologies/*.md       ← Technology documentation
+  languages/*/snippets/   ← Code snippets
+
+          ↓  (import pipeline reads KB files)
+
+kb-mcp-server/import/     ← Parses KB files → populates FalkorDB
 
           ↓  (FalkorDB deployed on Hetzner)
 
 FalkorDB (Hetzner VPS)    ← The live knowledge graph
-  Graph nodes: Project, Feature, Technology, Language, Snippet
-  Graph edges: USES, IMPLEMENTS, HAS_SNIPPET, etc.
+  Nodes: Project, Feature, Technology, Language, Snippet, Detail
+  Edges: HAS, USES, KNOWS, ABOUT
 
           ↓  (MCP protocol over network)
 
 Claude Agents             ← Query the graph via MCP tools
-  user-guide agent
-  gen-coordinator agent
-  future agents...
+  kb_schema, kb_query, kb_search, kb_snippet, kb_read_entity
 ```
 
 ---
 
 ## Knowledge Graph Schema
 
-The KB entities map to graph nodes. This is the **target schema** — implement it exactly.
+Source of truth: `import/schema.py`. All nodes, edges, and properties are defined there.
 
 ### Nodes
 
 ```
-Project     { id, name, description, status, architecture_pattern }
-Feature     { id, name, type }          # type: 'backend' | 'ui'
-Technology  { id, name, description }
-Language    { id, name }                # python, typescript, css
-Snippet     { id, title, content }
-Capability  { id, name }               # what a project "does" (e.g. jwt-authentication)
-Insight     { id, title, content, project_id }
+Project      { id, name, description, status, architecture_pattern, content }
+Feature      { id, name, type, description, category, content }  # type: 'backend' | 'ui'
+Technology   { id, name, description, category, website, content }
+Language     { id, name, version }
+Snippet      { id, title, language_id, technology_id, feature_pattern, difficulty, content }
+Detail       { id, entity_type, entity_id, project_id, content }  # per-project implementation details
+BusinessGoal { id, name, description, status, priority }
+Person       { id, name, role, team }
 ```
 
 ### Relationships
 
 ```
-(Project)    -[:USES]->          (Technology)
-(Project)    -[:IMPLEMENTS]->    (Capability)
-(Capability) -[:MAPS_TO]->       (Feature)
-(Feature)    -[:IMPLEMENTED_WITH]-> (Technology)
-(Snippet)    -[:DEMONSTRATES]->  (Technology)
-(Snippet)    -[:WRITTEN_IN]->    (Language)
-(Project)    -[:HAS_INSIGHT]->   (Insight)
+(Project)    -[:USES]->   (Technology)         # from meta.yaml uses:
+(Project)    -[:HAS]->    (Feature|Language|Detail)  # from meta.yaml has:
+(Feature)    -[:USES]->   (Technology)         # from **uses**: in feature .md
+(Technology) -[:HAS]->    (Snippet)            # from snippet technology field
+(Language)   -[:HAS]->    (Snippet)            # from snippet directory structure
+(Person)     -[:KNOWS]->  (Technology|Language) # from person YAML
+(Detail)     -[:ABOUT]->  (Technology|Feature) # links detail to its entity
 ```
 
 ### Example Multi-Hop Query
 
-"What code snippets exist for technologies used by the db-chat-nl-master project?"
+"What code snippets exist for technologies used by a project?"
 
 ```cypher
-MATCH (p:Project {id: 'db-chat-nl-master'})-[:USES]->(t:Technology)<-[:DEMONSTRATES]-(s:Snippet)
+MATCH (p:Project {id: 'my-project'})-[:USES]->(t:Technology)-[:HAS]->(s:Snippet)
 RETURN t.name, s.title, s.content
 ```
 
@@ -148,50 +149,52 @@ This is impossible with flat files. This is the value of the graph.
 ```
 kb-mcp-server/
 ├── CLAUDE.md                  ← You are here
-├── README.md
 ├── requirements.txt
 ├── .env.example               ← Environment variable template
+├── kb.sh                      ← Local stack manager (start/stop/import)
+├── embeddings.py              ← Shared OpenAI embedding utility
 │
 ├── import/                    ← KB import pipeline
 │   ├── __init__.py
-│   ├── parser.py              ← Reads ai-knowledge-db markdown/yaml files
+│   ├── config.py              ← Environment-based configuration
+│   ├── connection.py          ← FalkorDB connection factory
+│   ├── parser.py              ← Reads KB markdown/yaml files into dataclasses
 │   ├── importer.py            ← Writes nodes/relationships to FalkorDB
-│   ├── schema.py              ← Graph schema definitions (node/edge types)
+│   ├── schema.py              ← Graph schema definitions (SOURCE OF TRUTH)
 │   └── run_import.py          ← CLI entry point: python -m import.run_import
 │
 ├── server/                    ← MCP server
 │   ├── __init__.py
-│   ├── main.py                ← Server entry point
-│   ├── tools.py               ← MCP tool definitions (what agents can call)
+│   ├── main.py                ← Server entry point (HTTP or stdio transport)
+│   ├── tools.py               ← MCP tool definitions (5 tools)
 │   └── queries.py             ← FalkorDB query logic (called by tools)
 │
 ├── deploy/                    ← Deployment configuration
-│   ├── docker-compose.yml     ← FalkorDB + MCP server together
-│   ├── Dockerfile             ← For the MCP server itself
-│   └── setup-hetzner.md       ← Step-by-step Hetzner VPS setup guide
+│   └── docker-compose.yml     ← FalkorDB + browser
+│
+├── kb/                        ← KB content files (populated by /scan)
+│
+├── kb-templates/              ← Templates for KB files (read-only)
+│
+├── scripts/kb/                ← Utilities for KB scanning
+│   ├── file_discovery.py      ← Language-agnostic file classifier
+│   ├── validate_scan.py       ← Validates meta.yaml entity IDs
+│   └── generate_link_files.py ← Generates tech.md, features.md, etc.
 │
 └── tests/
-    ├── test_import.py         ← Verify import pipeline works
-    ├── test_queries.py        ← Verify graph queries return correct results
-    └── test_mcp_tools.py      ← Verify MCP tools work end-to-end
+    ├── test_parser.py         ← Verify parser reads KB files correctly
+    └── test_importer.py       ← Verify import pipeline + graph queries
 ```
 
 ---
 
 ## Source KB Location
 
-The KB files to import live in the sibling repository:
+The KB files live in `./kb/` within this repository, populated by the `/scan` skill.
+The import pipeline reads from `KB_SOURCE_PATH` (default: `./kb`).
 
-```
-../ai-knowledge-db/docs/kb/
-```
-
-When running locally, the import pipeline reads from this relative path.
-When running in production (Hetzner), the import pipeline either:
-- Clones `ai-knowledge-db` as part of a deployment step, or
-- Is triggered manually when the KB is updated
-
-**For now: local path `../ai-knowledge-db/docs/kb/` is the source.**
+The config.py fallback path `../ai-knowledge-db/docs/kb/` exists for the case when
+KB files live in a sibling repository instead.
 
 ---
 
@@ -204,12 +207,15 @@ FALKORDB_PORT=6379
 FALKORDB_PASSWORD=               # set in production
 
 # Import config
-KB_SOURCE_PATH=../ai-knowledge-db/docs/kb
+KB_SOURCE_PATH=./kb
 GRAPH_NAME=knowledge_base
 
 # MCP server
-MCP_SERVER_HOST=0.0.0.0
-MCP_SERVER_PORT=8000
+MCP_HOST=0.0.0.0
+MCP_PORT=8000
+
+# OpenAI (semantic search embeddings)
+OPENAI_API_KEY=sk-proj-...
 ```
 
 ---
@@ -236,49 +242,35 @@ Step 7: Update ai-knowledge-db agents to use MCP server
 
 ---
 
-## Agent Team
+## KB Scanning Agents
 
-This project uses specialized agents for different parts of the work.
+Defined in `.claude/agents/` and orchestrated by `.claude/skills/scan/SKILL.md`:
 
-### Available Agents (use via Task tool)
-
-| Agent | Type | Use For |
-|-------|------|---------|
-| `dev-architect` | dev-architect | Schema design, acceptance criteria, reviewing work |
-| `gen-backend` | gen-backend | Writing Python code (import pipeline, MCP server) |
-| `gen-validator` | gen-validator | Running tests, validating correctness |
-| `Bash` | Bash | Docker commands, git, infrastructure setup |
-
-### Custom Agents (defined in `.claude/agents/`)
-
-To be created as the project evolves:
-- `kb-importer` — specializes in the import pipeline logic
-- `falkordb-query` — specializes in writing FalkorDB Cypher queries
-
-### Workflow
-
-```
-dev-architect designs → gen-backend implements → gen-validator tests → Bash deploys
-```
+| Agent | Role |
+|-------|------|
+| `kb-scanner-writer` | Phase 1: reads ALL source files, builds entity-checklist.json, writes project docs |
+| `kb-entity-writer` | Phase 2: creates/updates technology, feature, language files (3 parallel instances) |
+| `kb-snippet-writer` | Phase 2: extracts code snippets |
+| `kb-pattern-miner` | Phase 2: discovers reusable patterns (background) |
+| `kb-validator` | Phase 3: validates all output, flags issues for re-run |
 
 ---
 
 ## Key Rules for All Agents
 
-1. **Never modify files in `../ai-knowledge-db/`** — that is a read-only source
-2. **Never overwrite a file you didn't create** — always read it first and check git status before writing. If a file already exists and was written by another agent, append or edit only what you need to change, do not replace the whole file.
+1. **Never overwrite a file you didn't create** — always read it first and check git status before writing. If a file already exists and was written by another agent, append or edit only what you need to change, do not replace the whole file.
 2. **Write Python 3.11+** — use type hints, no legacy code
 3. **All code comments and docs in English**
-4. **Use GraphRAG SDK for ingestion** — don't write raw ingestion code if the SDK handles it
-5. **Keep import/ and server/ separate** — they are independent concerns
-6. **No hardcoded paths** — use environment variables from `.env`
+4. **Keep import/ and server/ separate** — they are independent concerns
+5. **No hardcoded paths** — use environment variables from `.env`
+6. **Schema source of truth is `import/schema.py`** — all other references must match
 
 ---
 
 ## Reference Links
 
 - FalkorDB docs: https://docs.falkordb.com
-- FalkorDB GraphRAG SDK: https://github.com/FalkorDB/GraphRAG-SDK
+- FalkorDB Python client: https://github.com/FalkorDB/falkordb-py
 - MCP Python SDK: https://github.com/modelcontextprotocol/python-sdk
 - Hetzner Cloud: https://www.hetzner.com/cloud
 - Cypher query language: https://neo4j.com/docs/cypher-manual/current/

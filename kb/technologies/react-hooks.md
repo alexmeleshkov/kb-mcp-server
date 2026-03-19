@@ -1,205 +1,52 @@
 # React Hooks
 
-**Category**: Frontend Library / Pattern
-**Website**: https://react.dev/
-**Documentation**: https://react.dev/reference/react
+**Category**: Library
+**Website**: https://react.dev/reference/react
+**Documentation**: https://react.dev/reference/react/hooks
 
 ---
 
 ## Overview
 
-React Hooks are functions that let you use state and other React features in functional components. Introduced in React 16.8, they enable state management, side effects, and custom logic reuse without class components.
+React Hooks are used throughout the frontend to encapsulate all stateful concerns into custom hooks. The project follows a strict custom-hook pattern: each major feature domain has one hook that owns its state, API calls, and side effects.
 
 ---
 
-## Key Hooks
+## db-chat-nl-master Implementation
 
-**useState**: State management in functional components
-**useEffect**: Side effects (data fetching, subscriptions, DOM updates)
-**useContext**: Access React context without nesting
-**useRef**: Mutable values and DOM references
-**useMemo**: Memoized computations for performance
-**useCallback**: Memoized callbacks to prevent re-renders
-**useReducer**: Complex state logic (like Redux)
+**Role**: State management and side-effect orchestration for chat, auth, conversation history, and query suggestions.
 
----
+**Files**:
+- `frontend/src/hooks/useChat.ts` — chat state, SSE streaming state machine, message list, abort control
+- `frontend/src/hooks/useAuth.tsx` — auth context (`AuthContext`), `AuthProvider`, session management
+- `frontend/src/hooks/useQueryHistory.ts` — conversation list from RDS
+- `frontend/src/hooks/useSuggestions.ts` — query suggestions based on DB schema
 
-## Common Use Cases
+**`useChat` Hook** (`useChat.ts`) — most complex hook in the project:
+- State: `messages`, `isLoading`, `error`, `conversationId`, `streamingState` (SSE phase tracker)
+- `streamingState` tracks 9 SSE event types: `thinking_start`, `thinking`, `thinking_end`, `text`, `tool_start`, `tool_result`, `error`, `done`, `heartbeat`, `clarification_needed`, `waiting_for_clarification`
+- `progressStage` field transitions: `connecting` → `thinking` → `generating_sql` → `executing_query` → `processing_results`
+- `AbortController` stored in `abortControllerRef` for cancellation (`cancelStream()`)
+- Elapsed timer: `setInterval` every 100ms while `isStreaming=true`, cleared on completion
+- `selectClarificationOption(option)` re-triggers `sendUserMessage(option)` as a new user turn
 
-- **State Management**: Local component state
-- **API Calls**: Fetch data on component mount
-- **Event Listeners**: Subscribe/unsubscribe to events
-- **Form Handling**: Input state and validation
-- **WebSockets/SSE**: Real-time data streaming
-- **Local Storage**: Persist state across sessions
+**`useAuth` Hook** (`useAuth.tsx`):
+- `AuthContext` with `createContext` — provides `user`, `isLoading`, `isAuthenticated`, `isAdmin`, `login`, `register`, `logout`
+- `AuthProvider` checks `localStorage` for existing token on mount, calls `GET /auth/me` to restore session
+- `App.tsx` wraps everything in `<AuthProvider>` → `<AuthWrapper>` (renders `<AuthPage>` if not authenticated, `<AppContent>` otherwise)
 
----
-
-## Basic Examples
-
-### useState
-```typescript
-import { useState } from 'react';
-
-function Counter() {
-  const [count, setCount] = useState(0);
-
-  return (
-    <div>
-      <p>Count: {count}</p>
-      <button onClick={() => setCount(count + 1)}>+</button>
-    </div>
-  );
-}
-```
-
-### useEffect
-```typescript
-import { useEffect, useState } from 'react';
-
-function UserProfile({ userId }: { userId: string }) {
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    fetch(`/api/users/${userId}`)
-      .then(res => res.json())
-      .then(setUser);
-
-    return () => {
-      // Cleanup (cancel requests, unsubscribe)
-    };
-  }, [userId]);
-
-  return <div>{user?.name}</div>;
-}
-```
-
----
-
-## Custom Hooks
-
-Custom hooks encapsulate reusable logic:
-
-### useLocalStorage
-```typescript
-function useLocalStorage<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() => {
-    const stored = localStorage.getItem(key);
-    return stored ? JSON.parse(stored) : initial;
-  });
-
-  useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, value]);
-
-  return [value, setValue] as const;
-}
-```
-
-### useAsync (Data Fetching)
-```typescript
-function useAsync<T>(fn: () => Promise<T>, deps: any[]) {
-  const [state, setState] = useState({
-    loading: true,
-    data: null as T | null,
-    error: null as Error | null
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fn()
-      .then(data => !cancelled && setState({ loading: false, data, error: null }))
-      .catch(error => !cancelled && setState({ loading: false, data: null, error }));
-
-    return () => { cancelled = true; };
-  }, deps);
-
-  return state;
-}
-```
-
-### useDebounce
-```typescript
-function useDebounce<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-
-  return debounced;
-}
-```
-
----
-
-## Best Practices
-
-**DO**:
-- Name custom hooks with "use" prefix
-- Include all dependencies in useEffect arrays
-- Use functional updates for derived state
-- Extract reusable logic into custom hooks
-- Clean up in useEffect return functions
-
-**DON'T**:
-- Don't call hooks conditionally
-- Don't call hooks in loops
-- Don't call hooks in regular functions
-- Don't forget cleanup (memory leaks)
-- Don't use empty deps when you need dependencies
-
----
-
-## Performance
-
-### useMemo
-```typescript
-const sorted = useMemo(() => {
-  return [...items].sort((a, b) => a - b);
-}, [items]);
-```
-
-### useCallback
-```typescript
-const handleClick = useCallback(() => {
-  console.log('Clicked');
-}, []);
-```
-
----
-
-## Common Pitfalls
-
-**Stale Closures**:
-```typescript
-// ❌ Bad
-const [count, setCount] = useState(0);
-useEffect(() => {
-  setInterval(() => setCount(count + 1), 1000); // Stale
-}, []);
-
-// ✅ Good
-useEffect(() => {
-  setInterval(() => setCount(c => c + 1), 1000);
-}, []);
-```
-
----
-
-## Alternatives
-
-**Redux**: Global state management
-**MobX**: Reactive state management
-**Zustand**: Minimal state library
-**Jotai**: Atomic state management
+**Built-in Hooks Used**:
+- `useState` — all local component and hook state
+- `useEffect` — session restoration on mount, SSE timer management
+- `useCallback` — all event handlers (`sendUserMessage`, `cancelStream`, `clearChat`, `selectClarificationOption`)
+- `useRef` — `abortControllerRef`, `startTimeRef`, `timerRef` (values that don't trigger re-renders)
+- `useContext` — consumed by `useAuth()` throughout the component tree
+- `useMemo` — chart data analysis in `QueryChart.tsx` (`analyzeData` and `chartData`)
 
 ---
 
 ## Related
 
 **Used in projects**: [[db-chat-nl-master]]
-**Features**: [[real-time-chat]], [[data-visualization]]
-**Technologies often used with**: [[typescript]], [[sse]]
+**Features**: [[chat-interface]], [[authentication]], [[sse-streaming]]
+**Technologies often used with**: [[react]], [[typescript]], [[sse]]

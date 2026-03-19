@@ -1,0 +1,34 @@
+name: Sara Okonkwo
+role: Product Manager
+team: Product
+
+contact:
+  github: sara-okonkwo-pm
+  slack: "@sara.okonkwo"
+
+knows:
+  - stripe
+  - postgresql
+  - react
+
+specializations:
+  - SaaS onboarding and activation funnels
+  - Subscription monetization and pricing strategy
+  - Cross-functional delivery between growth and platform teams
+  - User research and A/B testing
+
+available_for:
+  - consulting
+
+learning:
+  - SQL analytics for self-serve metrics
+
+notes: |
+  PM for both ac-module and db-chat-nl-master. Primary stakeholder for
+  sign-up conversion metrics on ac-module and non-technical user adoption
+  on db-chat-nl-master. Drives prioritization of onboarding improvements
+  and payment flow changes. Works UTC+1 (London), available for syncs
+  mornings and early afternoons.
+
+joined: 2023-11-01
+updated: 2026-03-19

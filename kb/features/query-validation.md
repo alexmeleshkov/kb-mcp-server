@@ -1,19 +1,19 @@
 # Query Validation
 
-**uses**: [[postgresql]], [[react-hooks]]
+**uses**: [[fastapi]], [[duckdb]], [[postgresql]], [[azure-sql]], [[anthropic-claude]]
 
 ---
 
 ## Overview
 
-SQL query validation and error analysis with contextual suggestions, LRU caching, and query history tracking with localStorage persistence.
+SELECT-only enforcement and schema-based pre-validation across all three database backends. Prevents data modification by blocklisting DML/DDL keywords. A secondary schema validator in `query_intelligence.py` checks referenced tables/columns against the known schema before execution, providing Claude with error context for retry.
 
 **Key characteristics**:
-- Query safety validation (blocks dangerous operations)
-- Error pattern detection with contextual suggestions
-- LRU cache for query results (100-item capacity)
-- Query history with deduplication (50-item limit)
-- localStorage persistence for history
+- `validate_query()` defined on `BaseDatabaseService` — shared by all three DB implementations
+- Blocks: INSERT, UPDATE, DELETE, DROP, TRUNCATE, ALTER, CREATE, EXEC, EXECUTE, GRANT, REVOKE
+- Allows SELECT and WITH (CTE prefix, must contain SELECT)
+- `QueryValidator` in `query_intelligence.py` additionally checks table/column existence
+- Schema validation is non-blocking for column issues (≤3 unknown columns), blocking for unknown tables
 
 ---
 
@@ -22,132 +22,88 @@ SQL query validation and error analysis with contextual suggestions, LRU caching
 ```
 backend/app/
   services/
-    query_intelligence.py  # Query validation and caching
-
-frontend/src/
-  hooks/
-    useQueryHistory.ts     # Query history management
+    database_base.py       # BaseDatabaseService.validate_query() — shared enforcement
+    database.py            # DuckDB — calls validate_query() before execute_query()
+    database_azure.py      # Azure SQL — calls validate_query() + dialect conversion
+    database_pg.py         # PostgreSQL — calls validate_query() before execute_query()
+    query_intelligence.py  # QueryValidator — schema-based pre-validation
 ```
 
 ---
 
 ## Implementation Patterns
 
-### 1. Query Validator (query_intelligence.py)
+### 1. BaseDatabaseService.validate_query() (database_base.py)
 
-**Purpose**: Validates SQL queries before execution and provides error context
-
-**Interface**:
 ```python
-class QueryValidator:
-    @staticmethod
-    def validate(sql_query: str) -> tuple[bool, str]
-    @staticmethod
-    def get_error_context(error: str, sql_query: str) -> str
+def validate_query(self, sql: str) -> tuple[bool, Optional[str]]:
+    sql_upper = sql.strip().upper()
+
+    # Allow SELECT or WITH (CTE)
+    if not (sql_upper.startswith("SELECT") or sql_upper.startswith("WITH")):
+        return False, "Only SELECT queries are allowed."
+
+    # CTE must contain SELECT
+    if sql_upper.startswith("WITH") and "SELECT" not in sql_upper:
+        return False, "CTE must contain a SELECT statement."
+
+    dangerous_keywords = [
+        "INSERT", "UPDATE", "DELETE", "DROP", "TRUNCATE",
+        "ALTER", "CREATE", "EXEC", "EXECUTE", "GRANT", "REVOKE"
+    ]
+
+    for keyword in dangerous_keywords:
+        if f" {keyword} " in f" {sql_upper} " or sql_upper.startswith(f"{keyword} "):
+            return False, f"Query contains forbidden keyword: {keyword}"
+
+    return True, None
 ```
 
-**Validation Rules**:
+The keyword check uses `f" {keyword} "` padding to avoid false positives (e.g., a column named "creator" would not match "CREATE").
+
+### 2. QueryValidator (query_intelligence.py)
+
+**Table existence check** — blocks execution:
 ```python
-- Block UPDATE, DELETE, DROP, ALTER, TRUNCATE, CREATE, INSERT (except SELECT)
-- Allow SELECT queries only
-- Return (False, "Query contains dangerous keyword: UPDATE") if blocked
-- Return (True, "") if valid
+referenced_tables = self.extract_table_names(sql)  # FROM + JOIN clauses
+missing_tables = referenced_tables - available_tables
+if missing_tables:
+    return (False, f"Table(s) not found: {', '.join(missing_tables)}...", context)
 ```
 
-**Error Context Generation**:
-```
-Error patterns:
-- "syntax error" → "Check SQL syntax. Common issues: missing commas, unclosed quotes."
-- "column" + "does not exist" → Extract column name, suggest similar columns (Levenshtein distance < 3)
-- "timeout" or "timed out" → "Query too complex. Try: 1) Add LIMIT, 2) Simplify joins, 3) Use WHERE to filter"
-- "division by zero" → "Check for NULL or zero values in denominator"
-- "ambiguous column" → "Specify table alias for column"
-```
-
----
-
-### 2. Query Cache (query_intelligence.py)
-
-**Purpose**: LRU cache for query results to avoid re-execution
-
-**Interface**:
+**Column check** — warning only (non-blocking for ≤3 unknown columns):
 ```python
-class QueryCache:
-    def __init__(self, max_size: int = 100)
-    def get(self, question: str) -> Optional[dict]
-    def set(self, question: str, result: dict) -> None
-    def clear(self) -> None
+potentially_missing = referenced_columns - all_available_columns - available_tables
+potentially_missing -= sql_functions  # Remove known SQL functions (COUNT, AVG, etc.)
+if potentially_missing and len(potentially_missing) <= 3:
+    # Return (True, "", context_with_column_suggestions)
+    # Let DB give precise error rather than blocking
 ```
 
-**Algorithm**:
-```
-LRU Cache Implementation:
-1. OrderedDict for O(1) access and LRU ordering
-2. get(key): Move to end (most recently used), return value
-3. set(key, value):
-   - If exists: move to end
-   - If full: remove first item (least recently used)
-   - Add new item at end
-4. max_size = 100 items
-```
+**`get_error_context(error, sql, schema)`**: when Claude's SQL fails, generates a structured error message with available tables/columns and "did you mean" suggestions for column typos.
+
+### 3. Azure SQL Dialect Conversion (database_azure.py — `_convert_sql_syntax()`)
+
+Before sending to Azure SQL Server, converts DuckDB/PostgreSQL syntax:
+- `LIMIT N` → `SELECT TOP N` (regex replaces trailing `LIMIT N`, inserts `TOP N` after `SELECT` or `SELECT DISTINCT`)
+- `ILIKE` → `LIKE` (SQL Server is case-insensitive by default — collation handles it)
+- `true`/`false` → `1`/`0` (T-SQL uses integer literals for booleans)
+- PostgreSQL `::type` casts: not explicitly converted — Claude is guided away from PostgreSQL-specific syntax by schema hints
+
+**Note**: `database.py` (DuckDB) implements `validate_query()` inline (duplicated from `BaseDatabaseService`) — it was written before the ABC pattern was introduced. The canonical version is in `database_base.py`.
 
 ---
 
-### 3. Query History Hook (useQueryHistory.ts)
+## Error Handling
 
-**Purpose**: React hook managing query history with localStorage persistence
-
-**Interface**:
-```typescript
-interface QueryHistoryItem {
-  id: string;
-  question: string;
-  timestamp: string;
-  successful: boolean;
-}
-
-export function useQueryHistory(): {
-  history: QueryHistoryItem[];
-  addToHistory: (question: string, successful: boolean) => void;
-  removeFromHistory: (id: string) => void;
-  clearHistory: () => void;
-}
-```
-
-**Complete Flow**:
-1. Initialize from localStorage (key: 'db-chat-query-history')
-2. addToHistory(question, successful):
-   - Check if question already exists (case-insensitive)
-   - If exists: move to top, update timestamp
-   - If new: add to top with UUID
-   - Limit to 50 items (slice(0, 50))
-   - Save to localStorage
-3. removeFromHistory(id): filter out item, save
-4. clearHistory(): set to [], save
-
-**All Behaviors**:
-- localStorage persistence (survives page reload)
-- Deduplication (case-insensitive matching)
-- Most recent first ordering
-- 50-item limit
-- Success/failure tracking
-- Automatic save on every change via useEffect
-
-**Error Handling**:
-- localStorage.getItem failure: return empty array
-- localStorage.setItem failure: log error, don't block
-- JSON.parse failure: return empty array
+- `validate_query()` returns `(False, error_message)` — caller raises HTTP 400 or returns tool_result error to Claude
+- Claude receives the error in `tool_result` event and can generate a corrected query
+- `QueryValidator.get_error_context()` provides schema hint to help Claude self-correct
 
 ---
 
-## Usage Across Projects
+## ### db-chat-nl-master Implementation
 
-**Used in**:
-- [db-chat-nl-master](../projects/db-chat-nl-master/README.md) - Query safety and history
-
----
-
-## Related Technologies
-
-- **[PostgreSQL](../technologies/postgresql.md)** - Query execution
-- **[React Hooks](../technologies/react-hooks.md)** - Frontend state management
+- Validation applied inside `execute_sql` tool handler in `llm.py` — Claude never sees raw DB errors directly; they're wrapped as `tool_result` with `success=false`
+- No SQL injection concern beyond keyword blocklist since all queries come from Claude (not directly from users)
+- Azure dialect conversion in `database_azure.py._convert_to_mssql_syntax()` handles the Ipswich production database

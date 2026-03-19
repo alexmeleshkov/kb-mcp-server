@@ -1,0 +1,342 @@
+{
+  "agent": "kb-entity-writer",
+  "entity_types": ["technology"],
+  "worklist": {
+    "anthropic-claude": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/llm.py": "read",
+        "backend/app/services/ipswich_examples.py": "pending",
+        "backend/app/core/config.py": "read",
+        "backend/app/services/chat.py": "pending",
+        "backend/app/services/query_intelligence.py": "pending"
+      },
+      "output_file": "kb/technologies/anthropic-claude.md",
+      "output_lines": 73
+    },
+    "fastapi": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/main.py": "read",
+        "backend/app/api/routes.py": "read",
+        "backend/app/api/auth_routes.py": "pending",
+        "backend/app/api/conversation_routes.py": "pending",
+        "backend/app/api/admin_routes.py": "pending",
+        "backend/app/core/config.py": "read"
+      },
+      "output_file": "kb/technologies/fastapi.md",
+      "output_lines": 64
+    },
+    "postgresql": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/app_data.py": "read",
+        "backend/app/services/database_pg.py": "read",
+        "rds_schema.sql": "failed",
+        "import_to_rds.py": "pending",
+        "migrate_from_supabase.py": "pending",
+        "backend/app/main.py": "read"
+      },
+      "output_file": "kb/technologies/postgresql.md",
+      "output_lines": 56
+    },
+    "jwt": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/auth.py": "read",
+        "backend/app/api/auth_routes.py": "pending",
+        "frontend/src/hooks/useAuth.tsx": "read",
+        "frontend/src/services/api.ts": "read"
+      },
+      "output_file": "kb/technologies/jwt.md",
+      "output_lines": 65
+    },
+    "bcrypt": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/auth.py": "read"
+      },
+      "output_file": "kb/technologies/bcrypt.md",
+      "output_lines": 35
+    },
+    "react-hooks": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/hooks/useAuth.tsx": "read",
+        "frontend/src/hooks/useChat.ts": "read",
+        "frontend/src/hooks/useQueryHistory.ts": "pending",
+        "frontend/src/hooks/useSuggestions.ts": "pending",
+        "frontend/src/App.tsx": "read",
+        "frontend/src/components/ChatContainer.tsx": "pending",
+        "frontend/src/components/ChatInput.tsx": "pending"
+      },
+      "output_file": "kb/technologies/react-hooks.md",
+      "output_lines": 62
+    },
+    "chartjs": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/components/QueryChart.tsx": "read"
+      },
+      "output_file": "kb/technologies/chartjs.md",
+      "output_lines": 54
+    },
+    "sse": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/api/routes.py": "read",
+        "backend/app/services/llm.py": "read",
+        "frontend/src/hooks/useChat.ts": "read",
+        "frontend/src/services/api.ts": "read",
+        "frontend/src/components/ChatContainer.tsx": "pending"
+      },
+      "output_file": "kb/technologies/sse.md",
+      "output_lines": 72
+    },
+    "duckdb": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/database.py": "read",
+        "backend/app/main.py": "read",
+        "convert_json_to_parquet.py": "pending",
+        "convert_to_parquet.py": "pending"
+      },
+      "output_file": "kb/technologies/duckdb.md",
+      "output_lines": 60
+    },
+    "pytds": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/database_azure.py": "read",
+        "backend/app/core/config.py": "read"
+      },
+      "output_file": "kb/technologies/pytds.md",
+      "output_lines": 63
+    },
+    "psycopg2": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/app_data.py": "read",
+        "backend/app/services/database_pg.py": "read",
+        "backend/app/main.py": "read",
+        "import_to_rds.py": "pending"
+      },
+      "output_file": "kb/technologies/psycopg2.md",
+      "output_lines": 62
+    },
+    "httpx": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/scripts/test_chat.py": "pending"
+      },
+      "output_file": "kb/technologies/httpx.md",
+      "output_lines": 22
+    },
+    "pytest": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/tests/test_api.py": "pending"
+      },
+      "output_file": "kb/technologies/pytest.md",
+      "output_lines": 24
+    },
+    "docker": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "Dockerfile": "failed",
+        "docker-compose.yml": "pending"
+      },
+      "output_file": "kb/technologies/docker.md",
+      "output_lines": 22
+    },
+    "heroku": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "Procfile": "read",
+        "backend/app/services/llm.py": "read"
+      },
+      "output_file": "kb/technologies/heroku.md",
+      "output_lines": 52
+    },
+    "react": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/App.tsx": "read",
+        "frontend/src/components/ChatContainer.tsx": "pending",
+        "frontend/src/components/ChatInput.tsx": "pending",
+        "frontend/src/components/ChatMessage.tsx": "pending",
+        "frontend/src/components/SidebarTabs.tsx": "pending",
+        "frontend/src/components/AuthPage.tsx": "pending",
+        "frontend/src/components/DataViewer.tsx": "pending",
+        "frontend/src/components/QueryChart.tsx": "read"
+      },
+      "output_file": "kb/technologies/react.md",
+      "output_lines": 58
+    },
+    "typescript": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/types/chat.ts": "pending",
+        "frontend/src/services/api.ts": "read",
+        "frontend/src/hooks/useChat.ts": "read",
+        "frontend/src/hooks/useAuth.tsx": "read",
+        "frontend/src/hooks/useQueryHistory.ts": "pending",
+        "frontend/src/hooks/useSuggestions.ts": "pending"
+      },
+      "output_file": "kb/technologies/typescript.md",
+      "output_lines": 56
+    },
+    "vite": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/vite.config.ts": "read"
+      },
+      "output_file": "kb/technologies/vite.md",
+      "output_lines": 36
+    },
+    "pydantic": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/core/config.py": "read",
+        "backend/app/schemas/chat.py": "read",
+        "backend/app/models/database.py": "pending"
+      },
+      "output_file": "kb/technologies/pydantic.md",
+      "output_lines": 52
+    },
+    "sqlalchemy": {
+      "status": "done",
+      "action": "create",
+      "reason": "Not used - documented as explicitly excluded with explanation.",
+      "files": {},
+      "output_file": "kb/technologies/sqlalchemy.md",
+      "output_lines": 18
+    },
+    "ac-module/react": {
+      "status": "done",
+      "action": "update",
+      "files": {
+        "src/App.jsx": "read",
+        "src/Routs.jsx": "read",
+        "src/main.jsx": "read",
+        "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx": "read",
+        "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx": "read",
+        "src/pages/SignUpFlowsPage/index.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Paid/PaidUserSubflow.jsx": "read"
+      },
+      "output_file": "kb/technologies/react.md",
+      "output_lines": 105
+    },
+    "ac-module/mobx": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/App.jsx": "read",
+        "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx": "read",
+        "src/pages/SignUpFlowsPage/index.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Paid/PaidUserSubflow.jsx": "read",
+        "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx": "read"
+      },
+      "output_file": "kb/technologies/mobx.md",
+      "output_lines": 58
+    },
+    "ac-module/vite": {
+      "status": "done",
+      "action": "update",
+      "files": {
+        "vite.config.js": "read"
+      },
+      "output_file": "kb/technologies/vite.md",
+      "output_lines": 75
+    },
+    "ac-module/stripe": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx": "read",
+        "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Stripe/StripeFlowWrapper.jsx": "read"
+      },
+      "output_file": "kb/technologies/stripe.md",
+      "output_lines": 73
+    },
+    "ac-module/react-router-dom": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/App.jsx": "read",
+        "src/Routs.jsx": "read",
+        "src/main.jsx": "read",
+        "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx": "read"
+      },
+      "output_file": "kb/technologies/react-router-dom.md",
+      "output_lines": 68
+    },
+    "ac-module/react-google-recaptcha": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/Hooks/useCaptcha.jsx": "read"
+      },
+      "output_file": "kb/technologies/react-google-recaptcha.md",
+      "output_lines": 54
+    },
+    "ac-module/aws-s3": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/Hooks/useDefaultLogoSetup.jsx": "read"
+      },
+      "output_file": "kb/technologies/aws-s3.md",
+      "output_lines": 56
+    },
+    "ac-module/aws-cloudfront": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/global_components/GipperLogo/GipperLogo.jsx": "read",
+        "src/Hooks/usePlansDetails.jsx": "read",
+        "vite.config.js": "read"
+      },
+      "output_file": "kb/technologies/aws-cloudfront.md",
+      "output_lines": 56
+    },
+    "ac-module/vite-plugin-federation": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "vite.config.js": "read"
+      },
+      "output_file": "kb/technologies/vite-plugin-federation.md",
+      "output_lines": 76
+    },
+    "ac-module/sentry": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "vite.config.js": "read"
+      },
+      "output_file": "kb/technologies/sentry.md",
+      "output_lines": 52
+    }
+  }
+}

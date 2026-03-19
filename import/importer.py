@@ -4,7 +4,7 @@ FalkorDB importer.
 Reads enriched KB data and writes nodes + relationships to FalkorDB.
 Uses MERGE (not CREATE) so re-running is idempotent.
 
-Import order follows docs/schema.md Section 8.
+Schema defined in import/schema.py.
 """
 from __future__ import annotations
 
@@ -17,10 +17,18 @@ from .connection import get_graph
 from .schema import (
     NodeLabel, RelType, INDEXES,
     ProjectNode, FeatureNode, TechnologyNode, LanguageNode,
-    SnippetNode, BusinessGoalNode, PersonNode,
+    SnippetNode, BusinessGoalNode, PersonNode, DetailNode,
 )
 
 logger = logging.getLogger(__name__)
+
+# Labels that get vector embeddings
+_VECTOR_LABELS = [
+    NodeLabel.TECHNOLOGY,
+    NodeLabel.FEATURE,
+    NodeLabel.PROJECT,
+    NodeLabel.SNIPPET,
+]
 
 
 # ---------------------------------------------------------------------------
@@ -72,6 +80,48 @@ def _normalize_tech_id(raw: str) -> str:
     return raw.strip().lower().replace(" ", "-")
 
 
+def _split_entity_content(content: str) -> tuple[str, list[tuple[str, str]]]:
+    """Split markdown into generic content and per-project sections.
+
+    Returns (generic_content, [(project_id, section_content), ...])
+    Splits on '### <project-id> Implementation' headers.
+    """
+    lines = content.splitlines(keepends=True)
+    generic_parts: list[str] = []
+    project_sections: list[tuple[str, str]] = []
+
+    current_project: str | None = None
+    current_section: list[str] = []
+
+    pattern = re.compile(r"^###\s+(\S+)\s+Implementation\s*$")
+
+    for line in lines:
+        m = pattern.match(line)
+        if m:
+            # Flush previous project section if any
+            if current_project is not None:
+                project_sections.append((current_project, "".join(current_section).strip()))
+            current_project = m.group(1)
+            current_section = []
+        elif current_project is not None:
+            # Check if we hit a heading of equal or higher level → end project section
+            if re.match(r"^#{1,3}\s", line) and not pattern.match(line):
+                project_sections.append((current_project, "".join(current_section).strip()))
+                current_project = None
+                current_section = []
+                generic_parts.append(line)
+            else:
+                current_section.append(line)
+        else:
+            generic_parts.append(line)
+
+    # Flush last project section
+    if current_project is not None:
+        project_sections.append((current_project, "".join(current_section).strip()))
+
+    return "".join(generic_parts).strip(), project_sections
+
+
 # ---------------------------------------------------------------------------
 # KB enrichment: parse fields the basic parser doesn't extract
 # ---------------------------------------------------------------------------
@@ -90,8 +140,9 @@ def _load_languages(kb_root: Path) -> list[LanguageNode]:
     return nodes
 
 
-def _load_technologies(kb_root: Path) -> list[TechnologyNode]:
+def _load_technologies(kb_root: Path) -> tuple[list[TechnologyNode], list[DetailNode]]:
     nodes: list[TechnologyNode] = []
+    details: list[DetailNode] = []
     tech_dir = kb_root / "technologies"
     for md_file in sorted(tech_dir.glob("*.md")):
         if md_file.stem.startswith("_"):
@@ -99,19 +150,31 @@ def _load_technologies(kb_root: Path) -> list[TechnologyNode]:
         content = md_file.read_text(encoding="utf-8")
         first_line = content.splitlines()[0].strip()
         name = first_line.lstrip("# ").strip()
+        tech_id = md_file.stem
+        generic_content, project_sections = _split_entity_content(content)
         nodes.append(TechnologyNode(
-            id=md_file.stem,
+            id=tech_id,
             name=name,
             description=_extract_overview_paragraph(content),
             category=_extract_field(content, "Category"),
             website=_extract_field(content, "Website"),
-            content=content,
+            content=generic_content,
         ))
-    return nodes
+        for proj_id, section in project_sections:
+            if section:
+                details.append(DetailNode(
+                    id=f"{tech_id}--{proj_id}",
+                    entity_type="Technology",
+                    entity_id=tech_id,
+                    project_id=proj_id,
+                    content=section,
+                ))
+    return nodes, details
 
 
-def _load_features(kb_root: Path) -> list[FeatureNode]:
+def _load_features(kb_root: Path) -> tuple[list[FeatureNode], list[DetailNode]]:
     nodes: list[FeatureNode] = []
+    details: list[DetailNode] = []
     backend_ids: set[str] = set()
 
     # Backend features first so we know which ids exist before processing UI
@@ -124,16 +187,27 @@ def _load_features(kb_root: Path) -> list[FeatureNode]:
         name = first_line.lstrip("# ").strip()
         raw_techs = _extract_field(content, "Technologies")
         tech_ids = [t.strip().strip("[]").lower() for t in raw_techs.split(",") if t.strip().strip("[]")] if raw_techs else []
-        backend_ids.add(md_file.stem)
+        feature_id = md_file.stem
+        backend_ids.add(feature_id)
+        generic_content, project_sections = _split_entity_content(content)
         nodes.append(FeatureNode(
-            id=md_file.stem,
+            id=feature_id,
             name=name,
             type="backend",
             description=_extract_overview_paragraph(content),
             category=_extract_field(content, "Category"),
             technology_ids=tech_ids,
-            content=content,
+            content=generic_content,
         ))
+        for proj_id, section in project_sections:
+            if section:
+                details.append(DetailNode(
+                    id=f"{feature_id}--{proj_id}",
+                    entity_type="Feature",
+                    entity_id=feature_id,
+                    project_id=proj_id,
+                    content=section,
+                ))
 
     # UI features — apply -ui suffix on collision
     ui_dir = features_dir / "ui"
@@ -154,6 +228,7 @@ def _load_features(kb_root: Path) -> list[FeatureNode]:
                 feature_id = f"{feature_id}-ui"
             raw_techs = _extract_field(content, "Technologies")
             tech_ids = [t.strip().strip("[]").lower() for t in raw_techs.split(",") if t.strip().strip("[]")] if raw_techs else []
+            generic_content, project_sections = _split_entity_content(content)
             nodes.append(FeatureNode(
                 id=feature_id,
                 name=name,
@@ -161,10 +236,19 @@ def _load_features(kb_root: Path) -> list[FeatureNode]:
                 description=_extract_overview_paragraph(content),
                 category=_extract_field(content, "Category"),
                 technology_ids=tech_ids,
-                content=content,
+                content=generic_content,
             ))
+            for proj_id, section in project_sections:
+                if section:
+                    details.append(DetailNode(
+                        id=f"{feature_id}--{proj_id}",
+                        entity_type="Feature",
+                        entity_id=feature_id,
+                        project_id=proj_id,
+                        content=section,
+                    ))
 
-    return nodes
+    return nodes, details
 
 
 def _get_section(text: str, heading: str) -> str:
@@ -241,6 +325,54 @@ def _merge_node(graph, label: str, props: dict) -> None:
     graph.query(query, props)
 
 
+def _create_vector_indexes(graph, dim: int) -> None:
+    """Create vector indexes on embeddable node labels. Safe to re-run (ignores duplicates)."""
+    for label in _VECTOR_LABELS:
+        try:
+            graph.query(
+                f"CREATE VECTOR INDEX FOR (n:{label}) ON (n.embedding) "
+                f"OPTIONS {{dimension: {dim}, similarityFunction: 'cosine'}}"
+            )
+        except Exception:
+            pass  # Index already exists
+
+
+def _set_embeddings(
+    graph,
+    technologies: list,
+    features: list,
+    projects: list,
+    snippets: list,
+) -> int:
+    """Generate and store embeddings on all embeddable nodes. Returns count of nodes embedded."""
+    from embeddings import embed_text
+
+    pairs: list[tuple[str, str, str]] = []
+    for t in technologies:
+        pairs.append((NodeLabel.TECHNOLOGY, t.id, f"search_document: {t.name}: {t.description}"))
+    for f in features:
+        pairs.append((NodeLabel.FEATURE, f.id, f"search_document: {f.name}: {f.description}"))
+    for p in projects:
+        pairs.append((NodeLabel.PROJECT, p.id, f"search_document: {p.name}: {p.description}"))
+    for s in snippets:
+        pairs.append((NodeLabel.SNIPPET, s.id, f"search_document: {s.title}: {s.feature_pattern}"))
+
+    count = 0
+    for label, node_id, text in pairs:
+        try:
+            vec = embed_text(text)
+            graph.query(
+                f"MATCH (n:{label} {{id: $id}}) SET n.embedding = vecf32($vec)",
+                {"id": node_id, "vec": vec},
+            )
+            count += 1
+        except Exception as e:
+            logger.warning("Failed to embed %s %s: %s", label, node_id, e)
+
+    logger.info("Set embeddings on %d/%d nodes", count, len(pairs))
+    return count
+
+
 def _merge_edge_by_id(graph, src_id: str, rel: str, dst_id: str) -> None:
     """MERGE an edge between two nodes matched by id only (no label needed)."""
     query = (
@@ -282,7 +414,7 @@ def import_kb(source_path: str) -> dict[str, int]:
     logger.info("Imported %d Language nodes", len(languages))
 
     # Step 3: Technology nodes
-    technologies = _load_technologies(kb_root)
+    technologies, tech_details = _load_technologies(kb_root)
     for tech in technologies:
         _merge_node(graph, NodeLabel.TECHNOLOGY, {
             "id": tech.id, "name": tech.name,
@@ -294,7 +426,7 @@ def import_kb(source_path: str) -> dict[str, int]:
     logger.info("Imported %d Technology nodes", len(technologies))
 
     # Step 4: Feature nodes
-    features = _load_features(kb_root)
+    features, feat_details = _load_features(kb_root)
     for feat in features:
         _merge_node(graph, NodeLabel.FEATURE, {
             "id": feat.id, "name": feat.name,
@@ -304,6 +436,21 @@ def import_kb(source_path: str) -> dict[str, int]:
         })
     counts["Feature"] = len(features)
     logger.info("Imported %d Feature nodes", len(features))
+
+    # Step 4b: Detail nodes (per-project implementation details)
+    all_details = tech_details + feat_details
+    for detail in all_details:
+        _merge_node(graph, NodeLabel.DETAIL, {
+            "id": detail.id,
+            "entity_type": detail.entity_type,
+            "entity_id": detail.entity_id,
+            "project_id": detail.project_id,
+            "content": detail.content,
+        })
+        _merge_edge_by_id(graph, detail.project_id, RelType.HAS, detail.id)
+        _merge_edge_by_id(graph, detail.id, RelType.ABOUT, detail.entity_id)
+    counts["Detail"] = len(all_details)
+    logger.info("Imported %d Detail nodes", len(all_details))
 
     # Step 5: Parse KB for all data including edges
     kb_data: KBData = parse_kb(source_path)
@@ -365,12 +512,27 @@ def import_kb(source_path: str) -> dict[str, int]:
         _merge_edge_by_id(graph, edge.src_id, edge.rel_type, edge.dst_id)
         edge_counts[edge.rel_type] = edge_counts.get(edge.rel_type, 0) + 1
 
-    counts["HAS"]   = edge_counts.get("HAS", 0)
+    # Add Detail edges (created in Step 4b, not from parser)
+    detail_edge_count = len(all_details)
+    counts["HAS"]   = edge_counts.get("HAS", 0) + detail_edge_count
     counts["USES"]  = edge_counts.get("USES", 0)
     counts["KNOWS"] = edge_counts.get("KNOWS", 0)
+    counts["ABOUT"] = detail_edge_count
     logger.info(
-        "Wrote edges: HAS=%d USES=%d KNOWS=%d",
-        counts["HAS"], counts["USES"], counts["KNOWS"],
+        "Wrote edges: HAS=%d USES=%d KNOWS=%d ABOUT=%d",
+        counts["HAS"], counts["USES"], counts["KNOWS"], counts["ABOUT"],
     )
+
+    # Step 10: Embeddings (optional — requires OpenAI API key)
+    from embeddings import is_embedding_available, EMBEDDING_DIM
+    if is_embedding_available():
+        _create_vector_indexes(graph, EMBEDDING_DIM)
+        counts["embeddings"] = _set_embeddings(graph, technologies, features, kb_data.projects, snippets)
+    else:
+        logger.warning(
+            "OPENAI_API_KEY not set — skipping embeddings (semantic search disabled). "
+            "Set OPENAI_API_KEY and re-run import to enable semantic search.",
+        )
+        counts["embeddings"] = 0
 
     return counts

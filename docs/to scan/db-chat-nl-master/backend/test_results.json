@@ -1,0 +1,146 @@
+[
+  {
+    "name": "count_fans",
+    "question": "How many fans are there?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.24
+  },
+  {
+    "name": "count_communication",
+    "question": "How many communication records exist?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "group_by_source",
+    "question": "Count communications by source",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "group_by_channel",
+    "question": "Show communication count by channel",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "filter_email",
+    "question": "How many fans have email addresses?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "filter_date",
+    "question": "How many communications were sent in 2025?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.24
+  },
+  {
+    "name": "top_sources",
+    "question": "What are the top 5 communication sources?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "membership_stats",
+    "question": "Show membership statistics",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.25
+  },
+  {
+    "name": "fans_with_membership",
+    "question": "How many fans have memberships?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "fans_with_tickets",
+    "question": "How many fans have purchased tickets?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.24
+  },
+  {
+    "name": "list_columns",
+    "question": "What columns are in the communication table?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.24
+  },
+  {
+    "name": "sample_data",
+    "question": "Show me 3 sample rows from the fan table",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "empty_result",
+    "question": "How many fans are from Antarctica?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.24
+  },
+  {
+    "name": "complex_query",
+    "question": "What is the average number of communications per fan?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  },
+  {
+    "name": "table_list",
+    "question": "What tables are available?",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.24
+  },
+  {
+    "name": "fan_structure",
+    "question": "Describe the fan table structure",
+    "success": true,
+    "response_text": "No database tables are loaded. Please upload a JSON file first.",
+    "queries_executed": [],
+    "errors": [],
+    "time_seconds": 0.23
+  }
+]

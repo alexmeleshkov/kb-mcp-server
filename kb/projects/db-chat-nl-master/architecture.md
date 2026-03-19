@@ -5,20 +5,18 @@
 
 ## Architecture Pattern
 
-**Pattern**: Layered Architecture (Three-Tier: Frontend + Backend + Database)
+**Pattern**: Layered
 
 **Why chosen**:
-- Clear separation of concerns between presentation (React), business logic (FastAPI services), and data persistence (PostgreSQL)
-- Enables independent scaling of frontend and backend
-- Service layer provides reusable business logic abstractions
-- Facilitates testing with clear boundaries between layers
+- Clear separation between API layer, service layer, and data access layer makes the backend testable and swappable (database backends are hot-swappable via `DB_MODE` env var)
+- React frontend is a standalone SPA compiled into the backend's static directory, eliminating cross-origin complexity in production
+- Synchronous service singletons initialized at startup keep Heroku single-worker deployments simple (no shared state problems)
 
 **Trade-offs**:
-- ✅ Clear boundaries make codebase easy to navigate and maintain
-- ✅ Service layer enables code reuse across multiple API endpoints
-- ✅ Easy to add new features by extending service layer
-- ⚠️ Some operations require coordination across multiple layers
-- ⚠️ Not horizontally scalable without additional infrastructure (single PostgreSQL instance)
+- Advantage: Each layer has a single responsibility — routes delegate to services, services own business logic, database services own query execution
+- Advantage: Multi-database support (DuckDB / PostgreSQL / Azure SQL) added without touching routes or LLM code
+- Limitation: In-memory conversation store (LRU eviction) is not shared across multiple Heroku dynos; SSE streaming ties a request to one process
+- Limitation: Singleton service pattern means horizontal scaling requires session affinity or a shared cache (Redis)
 
 ---
 
@@ -28,102 +26,97 @@
 
 ```
 db-chat-nl-master/
-├── backend/
-│   └── app/
-│       ├── api/                 # FastAPI route handlers
-│       │   ├── admin_routes.py
-│       │   ├── auth_routes.py
-│       │   ├── conversation_routes.py
-│       │   ├── routes.py
-│       │   └── __init__.py
-│       ├── models/              # SQLAlchemy ORM models
-│       │   ├── database.py
-│       │   └── __init__.py
-│       ├── schemas/             # Pydantic request/response schemas
-│       │   ├── chat.py
-│       │   └── __init__.py
-│       └── services/            # Business logic services
-│           ├── app_data.py
-│           ├── auth.py
-│           ├── chat.py
-│           ├── conversations.py
-│           ├── database.py
-│           ├── database_azure.py
-│           ├── database_base.py
-│           ├── database_pg.py
-│           ├── ipswich_examples.py
-│           ├── learning_store.py
-│           ├── llm.py
-│           ├── query_intelligence.py
-│           ├── tasks.py
-│           └── __init__.py
-├── frontend/
-│   └── src/
-│       ├── components/          # React UI components
-│       │   ├── AdminConversationViewer.tsx
-│       │   ├── AuthPage.tsx
-│       │   ├── ChatContainer.tsx
-│       │   ├── ChatInput.tsx
-│       │   ├── ChatMessage.tsx
-│       │   ├── DatabaseInfo.tsx
-│       │   ├── DataViewer.tsx
-│       │   ├── QueryChart.tsx
-│       │   ├── QueryHistory.tsx
-│       │   └── SidebarTabs.tsx
-│       ├── hooks/               # Custom React hooks
-│       │   ├── useChat.ts
-│       │   ├── useQueryHistory.ts
-│       │   └── useSuggestions.ts
-│       └── styles/              # CSS stylesheets
-│           └── index.css
-└── docker-compose.yml           # Multi-container orchestration
+├── backend/                     # Python/FastAPI backend
+│   ├── app/
+│   │   ├── main.py              # App factory + lifespan service init
+│   │   ├── api/                 # Route handlers
+│   │   │   ├── routes.py        # Chat, health, DB, S3 endpoints
+│   │   │   ├── auth_routes.py   # JWT register/login/me
+│   │   │   ├── conversation_routes.py  # CRUD for saved conversations
+│   │   │   └── admin_routes.py  # Admin-only conversation + user views
+│   │   ├── core/
+│   │   │   ├── config.py        # Pydantic-settings env config
+│   │   │   └── logging.py       # Structured logging setup
+│   │   ├── models/
+│   │   │   └── database.py      # ColumnInfo, TableInfo, DatabaseSchema dataclasses
+│   │   ├── schemas/
+│   │   │   └── chat.py          # Pydantic request/response models
+│   │   └── services/
+│   │       ├── llm.py           # Anthropic tool-use loop + SSE streaming
+│   │       ├── database.py      # DuckDB service (local JSON + S3)
+│   │       ├── database_azure.py  # Azure SQL Server via pytds + SOCKS proxy
+│   │       ├── database_pg.py   # PostgreSQL via psycopg2
+│   │       ├── database_base.py # Abstract base class for all DB services
+│   │       ├── auth.py          # bcrypt + PyJWT auth service
+│   │       ├── app_data.py      # PostgreSQL conversations + learned queries
+│   │       ├── conversations.py # In-memory LRU conversation store
+│   │       ├── chat.py          # Chat orchestration service
+│   │       ├── learning_store.py  # SQL query pattern learning (RDS-backed)
+│   │       ├── query_intelligence.py  # QueryCache, FewShotStore, QueryValidator
+│   │       ├── tasks.py         # Background task manager (singleton + threads)
+│   │       └── ipswich_examples.py  # Domain-specific few-shot SQL examples
+│   ├── scripts/                 # DB migration and benchmarking utilities
+│   ├── static/                  # Built frontend (SPA) served by FastAPI
+│   ├── tests/
+│   │   └── test_api.py          # FastAPI TestClient endpoint tests
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/                    # React/TypeScript SPA
+│   ├── src/
+│   │   ├── App.tsx              # Root component, layout, view routing
+│   │   ├── components/          # UI components
+│   │   │   ├── ChatContainer.tsx  # Chat area with streaming state display
+│   │   │   ├── ChatMessage.tsx  # Message rendering with SQL results + CSV export
+│   │   │   ├── ChatInput.tsx    # Textarea with schema-aware suggestions
+│   │   │   ├── QueryChart.tsx   # Chart.js bar/line/pie for query results
+│   │   │   ├── DataViewer.tsx   # Paginated table data viewer
+│   │   │   ├── DatabaseInfo.tsx # Schema panel + JSON file upload
+│   │   │   ├── SidebarTabs.tsx  # Chats list + admin panel tabs
+│   │   │   ├── AuthPage.tsx     # Login form
+│   │   │   └── AdminConversationViewer.tsx  # Read-only admin conversation view
+│   │   ├── hooks/
+│   │   │   ├── useChat.ts       # SSE streaming state machine
+│   │   │   ├── useAuth.tsx      # Auth context + JWT token management
+│   │   │   ├── useSuggestions.ts  # Schema-driven query autocomplete
+│   │   │   └── useQueryHistory.ts  # localStorage query history
+│   │   ├── services/
+│   │   │   └── api.ts           # Full API client (REST + SSE streaming)
+│   │   ├── types/
+│   │   │   └── chat.ts          # TypeScript interfaces for all API types
+│   │   └── styles/
+│   │       └── index.css        # Full app styling (Ipswich Town theme)
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   └── package.json
+├── build.sh                     # Frontend build + copy to backend/static
+└── docker-compose.yml           # Backend + frontend containers
 ```
 
 ### Folder Organization
 
-**backend/app/api** (`backend/app/api/`):
-- **Purpose**: FastAPI route handlers (controllers) that receive HTTP requests and delegate to services
-- **Key files**: auth_routes.py (JWT authentication), routes.py (chat endpoint with SSE), conversation_routes.py (CRUD), admin_routes.py (admin panel)
-- **File patterns**: `*_routes.py` for endpoint definitions
+**Backend** (`backend/app`):
+- **Purpose**: FastAPI application with layered service architecture
+- **Key subdirectories**: `api/` (routes), `services/` (business logic + DB adapters), `models/` (domain dataclasses), `schemas/` (Pydantic I/O)
+- **File patterns**: `*_routes.py` for API layers, `database_*.py` for DB adapters, `*_service.py` pattern followed by singleton init functions
 
-**backend/app/models** (`backend/app/models/`):
-- **Purpose**: SQLAlchemy ORM models for database schema
-- **Key entities**: User (authentication), Conversation (chat sessions), ConversationMessage (individual messages)
-- **File patterns**: `database.py` contains all models
+**Frontend** (`frontend/src`):
+- **Purpose**: React 18 TypeScript SPA
+- **Key subdirectories**: `components/` (UI), `hooks/` (state logic), `services/` (API client), `types/` (shared interfaces)
+- **File patterns**: `use*.ts` / `use*.tsx` for hooks, `*.tsx` for components, `api.ts` as single API service module
 
-**backend/app/schemas** (`backend/app/schemas/`):
-- **Purpose**: Pydantic schemas for request/response validation and serialization
-- **Key files**: chat.py (ChatRequest, ChatResponse, StreamEvent, TableSchema, ColumnSchema)
-- **File patterns**: `*.py` for schema definitions grouped by domain
-
-**backend/app/services** (`backend/app/services/`):
-- **Purpose**: Business logic layer with reusable service classes
-- **Key subdirectories**: Database services (database*.py), AI services (llm.py, chat.py), intelligence services (learning_store.py, query_intelligence.py)
-- **File patterns**: `*.py` service files, abstract base classes (database_base.py), concrete implementations (database_pg.py, database_azure.py)
-
-**frontend/src/components** (`frontend/src/components/`):
-- **Purpose**: React UI components for chat interface, admin panel, data visualization
-- **Key components**: ChatContainer (main UI), ChatMessage (message rendering), QueryChart (Chart.js visualization), AuthPage (login)
-- **File patterns**: `*.tsx` for React components with TypeScript
-
-**frontend/src/hooks** (`frontend/src/hooks/`):
-- **Purpose**: Custom React hooks for state management and side effects
-- **Key hooks**: useChat (SSE streaming, tool use tracking), useQueryHistory (localStorage persistence), useSuggestions (auto-complete)
-- **File patterns**: `use*.ts` for custom hooks
+**Scripts** (`backend/scripts`):
+- **Purpose**: One-off database migration utilities (Supabase → RDS, JSON → Parquet, benchmarking)
+- **Organization**: Standalone scripts, not imported by the application
 
 ### File Naming Conventions
 
-- **Route handlers**: `*_routes.py` - FastAPI endpoint definitions (e.g., `auth_routes.py`, `admin_routes.py`)
-- **Services**: `*.py` - Business logic services (e.g., `chat.py`, `llm.py`, `auth.py`)
-- **Components**: `*.tsx` - React components with TypeScript (e.g., `ChatContainer.tsx`, `QueryChart.tsx`)
-- **Hooks**: `use*.ts` - Custom React hooks (e.g., `useChat.ts`, `useQueryHistory.ts`)
-- **Models**: `database.py` - SQLAlchemy ORM models
+- **Routes**: `*_routes.py` — FastAPI router module for a resource domain
+- **Hooks**: `use*.ts` / `use*.tsx` — React hooks with state + side effects
+- **DB adapters**: `database_*.py` — concrete implementation of `BaseDatabaseService`
 
 **Special files**:
-- `database_base.py`: Abstract base class defining database service interface
-- `app_data.py`: Singleton pattern for global state (database service instance)
-- `__init__.py`: Module initialization files (export main classes)
-- `index.css`: Complete stylesheet with Ipswich Town branding (3049 lines)
+- `app/services/llm.py`: Core LLM service with full Anthropic tool-use streaming loop
+- `app/services/ipswich_examples.py`: Domain-specific few-shot SQL examples + glossary
 
 ---
 
@@ -132,397 +125,266 @@ db-chat-nl-master/
 ### High-Level Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                       Frontend (React)                       │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │ ChatContainer│  │   AuthPage   │  │  SidebarTabs │      │
-│  │   useChat    │  │              │  │  AdminViewer │      │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘      │
-│         │                  │                  │              │
-│         └──────────────────┼──────────────────┘              │
-│                            │ HTTP/SSE                        │
-└────────────────────────────┼─────────────────────────────────┘
-                             │
-┌────────────────────────────┼─────────────────────────────────┐
-│                    Backend (FastAPI)                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │  API Routes  │  │   Services   │  │   Models     │      │
-│  │ routes.py    │─▶│ ChatService  │─▶│ User         │      │
-│  │ auth_routes  │  │ LLMService   │  │ Conversation │      │
-│  │ admin_routes │  │ AuthService  │  │ Message      │      │
-│  └──────────────┘  └──────┬───────┘  └──────┬───────┘      │
-│                            │                  │              │
-│                            │ Query            │ ORM          │
-└────────────────────────────┼──────────────────┼──────────────┘
-                             │                  │
-                             ▼                  ▼
-                    ┌─────────────────┐  ┌─────────────┐
-                    │  Claude API     │  │ PostgreSQL  │
-                    │  (Anthropic)    │  │             │
-                    └─────────────────┘  └─────────────┘
+Browser (React SPA)
+       |
+       | HTTPS / SSE stream
+       |
+FastAPI Backend (Heroku)
+  ├── auth_routes.py        → AuthService → psycopg2 (RDS PostgreSQL)
+  ├── conversation_routes   → AppDataService → psycopg2 (RDS PostgreSQL)
+  ├── admin_routes          → AppDataService → psycopg2 (RDS PostgreSQL)
+  └── routes.py
+        ├── /chat/stream    → LLMService → Anthropic API (Claude Opus 4)
+        │                                 ↓ tool calls
+        │                   → DatabaseService (DuckDB | Azure SQL | PostgreSQL)
+        ├── /database/schema → DatabaseService
+        └── /tasks/*        → TaskManager (threading)
+
+External Services:
+  Azure SQL Server ←→ pytds + SOCKS5 (QuotaGuard)
+  AWS RDS PostgreSQL ←→ psycopg2
+  AWS S3 ←→ boto3 (JSON/Parquet files)
+  Anthropic API ←→ anthropic SDK
 ```
 
 ---
 
-### Frontend (React + TypeScript)
+### Backend (FastAPI)
 
-**Responsibility**: User interface, event handling, state management, SSE streaming reception
+**Responsibility**: Receives natural language questions, runs Claude's agentic tool-use loop to generate + execute SQL, streams results back via SSE.
 
 **Key subsystems**:
-- **Components**: UI rendering (ChatContainer, ChatMessage, QueryChart, AuthPage, SidebarTabs)
-- **Hooks**: State management (useChat for SSE, useQueryHistory for localStorage, useSuggestions for auto-complete)
-- **Styling**: CSS with Ipswich Town branding (#0E4C92 blue, #FFFFFF white, #D4AF37 gold)
+- LLM Service (`llm.py`): Anthropic streaming tool-use loop with heartbeat (15s interval to survive Heroku 55s timeout), extended thinking support, few-shot examples, query cache
+- Database Adapters: `BaseDatabaseService` → three concrete implementations (DuckDB, Azure SQL, PostgreSQL), each implementing `execute_query`, `get_schema`, `get_sample_data`
+- Auth Service (`auth.py`): bcrypt password hashing + PyJWT token creation/verification against RDS `app_users` table
+- App Data Service (`app_data.py`): RDS-backed conversation persistence + learned queries with usage-count ranking
+- Query Intelligence (`query_intelligence.py`): LRU query cache (MD5 key), FewShotStore with static + dynamic examples, QueryValidator schema checking
 
-**Technologies**: React 18 (hooks), TypeScript, Chart.js, react-markdown, Vite
+**Technologies**: Python 3.11, FastAPI, Anthropic SDK, psycopg2, pytds, DuckDB, PyJWT, bcrypt, boto3, pydantic-settings
 
 ---
 
-### Backend (FastAPI + Service Layer)
+### Frontend (React SPA)
 
-**Responsibility**: Business logic, API endpoints, database operations, AI integration
+**Responsibility**: Renders the chat UI, connects to the SSE stream, displays query results with inline tables and charts, manages auth state.
 
 **Key layers**:
-1. **API Layer** (`app/api`): FastAPI route handlers (routes.py, auth_routes.py, conversation_routes.py, admin_routes.py)
-2. **Service Layer** (`app/services`): Business logic (ChatService, LLMService, AuthService, DatabaseService, LearningStore)
-3. **Data Layer** (`app/models`): SQLAlchemy ORM models (User, Conversation, ConversationMessage)
+1. Hooks (`hooks/`): `useChat` — full SSE streaming state machine tracking thinking/query/error stages; `useAuth` — React Context with JWT token lifecycle
+2. Components (`components/`): `ChatContainer` → `ChatMessage` → `QueryChart` (Chart.js); `SidebarTabs` for conversation list + admin; `ChatInput` with schema-aware autocomplete
+3. API client (`services/api.ts`): All REST + SSE calls; typed event union for SSE event stream
 
-**Technologies**: FastAPI, SQLAlchemy, psycopg2, PyJWT, bcrypt, Anthropic Python SDK
+**Technologies**: React 18, TypeScript, Vite, Chart.js (react-chartjs-2), react-markdown, remark-gfm
 
 ---
 
-### Database (PostgreSQL)
+### Data Layer
 
-**Responsibility**: Persistent storage for users, conversations, messages, learned queries
+**Responsibility**: Abstracts three different database backends behind a single interface.
 
-**Design approach**: Relational database with foreign key constraints
+**Design approach**: Strategy pattern via `BaseDatabaseService` ABC. Concrete adapter selected at startup via `DB_MODE` env var.
 
 **Key entities**:
-- **User**: id, email, hashed_password, is_admin, created_at (JWT authentication)
-- **Conversation**: id, user_id, title, created_at, updated_at (chat sessions)
-- **ConversationMessage**: id, conversation_id, role, content, created_at (individual messages)
-- **LearnedQuery**: database_id, database_type, question, sql_query, execution_time_ms, row_count, usage_count (learning store)
+- `DatabaseSchema / TableInfo / ColumnInfo`: Domain dataclasses representing schema metadata
+- `QueryResult`: Pydantic model for query execution results (columns, rows, execution_time_ms, truncated flag)
+- `LearningStore`: Persists successful SQL patterns to RDS; provides keyword-weighted retrieval for few-shot injection
 
 ---
 
 ## Communication Patterns
 
-### Frontend ↔ Backend
+### Frontend → Backend
 
-**Protocol**: HTTP (REST) + Server-Sent Events (SSE)
+**Protocol**: HTTPS (REST + SSE)
 
 **Patterns**:
-1. **REST for CRUD operations**: GET /conversations, POST /register, DELETE /conversations/{id}
-2. **SSE for streaming**: POST /chat streams multiple event types (text, thinking, tool_start, tool_result, done)
-3. **JWT for authentication**: Bearer token in Authorization header
+1. SSE streaming (`/api/v1/chat/stream`): POST initiates a text/event-stream; events: `thinking_start`, `thinking`, `thinking_end`, `text`, `tool_start`, `tool_result`, `heartbeat`, `clarification_needed`, `waiting_for_clarification`, `done`, `error`
+2. REST polling (`/api/v1/tasks/{id}`): Legacy async pattern for long queries started via `/chat`
+3. Bearer token auth: All conversation + admin endpoints require `Authorization: Bearer <jwt>`
 
 **Why this approach**:
-- SSE enables real-time streaming without WebSocket complexity (unidirectional backend→frontend sufficient)
-- REST provides simple, stateless API for CRUD operations
-- JWT enables stateless authentication (no server-side session storage)
+- SSE over WebSocket avoids Heroku connection limits and is HTTP/1.1-compatible through proxies
+- Heartbeat events (every 15s) prevent Heroku's 55-second H12 timeout from terminating streams
 
 ---
 
-### Backend ↔ Claude API
+### Backend → AI (Anthropic)
 
-**Protocol**: HTTPS with streaming
-
-**Patterns**:
-- **Tool Use**: Claude autonomously decides when to call execute_sql and ask_clarification tools
-- **Extended Thinking**: Optional extended thinking mode with configurable budget (full on first iteration, 1/4 on retries)
-- **Streaming**: client.messages.stream() yields events (thinking, text, tool_use)
-
-**Why this approach**:
-- Tool Use enables agentic behavior (Claude decides SQL execution timing and error recovery)
-- Extended thinking improves query accuracy for complex questions
-- Streaming provides real-time feedback to users
-
----
-
-### Backend ↔ PostgreSQL
-
-**Protocol**: TCP connection pooling (psycopg2.pool.SimpleConnectionPool)
+**Protocol**: HTTPS (streaming)
 
 **Patterns**:
-- **ORM for app data**: SQLAlchemy models for User, Conversation, ConversationMessage
-- **Raw SQL for user databases**: Direct psycopg2 connections for querying user-provided databases
-- **Connection pooling**: Reuse connections to avoid overhead (5 min connections, 20 max connections)
-- **Query timeout**: 30-second timeout on execute_query to prevent long-running queries
+- Tool-use agentic loop: Claude receives schema + sample data + few-shot examples in system prompt, then autonomously calls `execute_sql` and `ask_clarification` tools in a loop until it produces a final response
+- Extended thinking: Optional `thinking` budget tokens (5000 default) surfaced to frontend via `thinking_start/end` SSE events
+- Heartbeat thread: SQL execution happens in a `ThreadPoolExecutor`; main thread sends heartbeat SSE events every 15 seconds while waiting
 
 ---
 
 ## Data Architecture
 
-### User Table
+### App Database (RDS PostgreSQL)
 
 ```sql
-CREATE TABLE users (
-    id SERIAL PRIMARY KEY,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    hashed_password VARCHAR(255) NOT NULL,
-    is_admin BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-### Conversation Table
-
-```sql
-CREATE TABLE conversations (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-    title VARCHAR(500),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-### ConversationMessage Table
-
-```sql
-CREATE TABLE conversation_messages (
-    id SERIAL PRIMARY KEY,
-    conversation_id INTEGER REFERENCES conversations(id) ON DELETE CASCADE,
-    role VARCHAR(50) NOT NULL,  -- 'user' or 'assistant'
-    content TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-### LearnedQuery Table
-
-```sql
-CREATE TABLE learned_queries (
-    id SERIAL PRIMARY KEY,
-    database_id VARCHAR(100) NOT NULL,
-    database_type VARCHAR(50) NOT NULL,
-    question TEXT NOT NULL,
-    sql_query TEXT NOT NULL,
-    execution_time_ms INTEGER,
-    row_count INTEGER,
-    usage_count INTEGER DEFAULT 1,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+app_users      (id UUID PK, email, password_hash, is_admin, created_at, last_login_at)
+conversations  (id UUID PK, user_id FK, title, created_at, updated_at)
+messages       (id UUID PK, conversation_id FK, role, content, metadata JSONB, created_at)
+learned_queries (id UUID PK, database_id, database_type, question, sql_query,
+                 success, execution_time_ms, row_count, error_pattern,
+                 usage_count, last_used_at)
 ```
 
 **Indexes**:
-- users.email: Unique index for fast email lookup during login
-- conversations.user_id: Index for fast user conversation queries
-- conversation_messages.conversation_id: Index for fast message retrieval
-- learned_queries.(database_id, database_type): Composite index for learning store queries
+- `conversations.user_id`: user conversation list lookups
+- `conversations.updated_at DESC`: recency sorting
+- `learned_queries.database_id, usage_count DESC`: few-shot example retrieval
 
 ---
 
-### Data Flow: Natural Language to SQL Query
+### Data Flow: Natural Language Query (streaming)
 
-1. **User input**: User types question in ChatInput, submits to useChat hook
-2. **API call**: useChat sends POST /chat with question, conversation_history, database_id
-3. **Service orchestration**: ChatService.process_question() coordinates LLM, database, learning store
-4. **LLM processing**: LLMService.process_with_tools_streaming() calls Claude API with:
-   - Database schema (from DatabaseService.get_schema())
-   - Few-shot examples (from LearningStore.get_similar_examples())
-   - Domain glossary (from ipswich_examples.py)
-   - Tool definitions (execute_sql, ask_clarification)
-5. **SSE streaming**: For each Claude event (thinking, text, tool_use), yield StreamEvent to frontend
-6. **Tool execution**: If Claude calls execute_sql:
-   - Validate query (QueryValidator.validate_against_schema())
-   - Execute in thread pool (to allow heartbeat polling)
-   - Return results to Claude as tool_result
-7. **Learning**: On successful query, store in LearningStore for future few-shot retrieval
-8. **Response complete**: Yield "done" event, frontend displays results with optional chart
+1. User types question → `useChat.sendUserMessage()` POSTs to `/api/v1/chat/stream`
+2. Backend authenticates user (optional), retrieves or creates in-memory + PostgreSQL conversation
+3. LLM service calls `process_with_tools_streaming()`: builds system prompt with schema + few-shot examples + sample data
+4. Anthropic streaming API starts returning events; each `thinking` / `text` / `tool_use` block is translated to SSE events
+5. On `tool_use` (execute_sql): SQL executes in thread pool; heartbeat events sent every 15s to keep stream alive; result returned as `tool_result` SSE event
+6. On `tool_use` (ask_clarification): `clarification_needed` SSE event sent; stream pauses (`waiting_for_clarification`); user selects option which re-invokes the endpoint
+7. Final `done` event carries `conversation_id`; frontend assembles the full message with inline SQL result tables and chart toggle
 
 ---
 
 ## API Design
 
-### REST API Convention
+### REST Convention
 
-**Endpoint structure**: `/resource` or `/resource/{id}` with standard HTTP methods
+**Endpoint structure**: `/api/v1/{resource}[/{id}]`
 
 **Response format**:
 ```json
-{
-  "data": { ... },
-  "message": "Success message"
-}
+{ "conversations": [...] }
+{ "status": "healthy", "database_connected": true }
 ```
 
 **Error format**:
 ```json
-{
-  "detail": "Error description"
-}
-```
-
-**SSE Event format**:
-```json
-{
-  "type": "text|thinking|tool_start|tool_result|done|error",
-  "content": "...",
-  "query": "...",
-  "data": { ... }
-}
+{ "detail": "Human-readable error message" }
 ```
 
 ---
 
 ### Authentication Flow
 
-1. **Register**: POST /register
-   - Input: { email, password }
-   - Output: { user: { id, email, is_admin }, token }
-2. **Login**: POST /login
-   - Input: { email, password }
-   - Output: { user: { id, email, is_admin }, token }
-3. **Get current user**: GET /me
-   - Input: Authorization: Bearer {token}
-   - Output: { id, email, is_admin }
+1. `POST /api/v1/auth/login` — body: `{email, password}` → returns `{user, access_token}`
+2. All authenticated requests — header: `Authorization: Bearer <access_token>`
+3. `GET /api/v1/auth/me` — validates token, returns `{id, email, is_admin}`
 
 ---
 
 ## Design Decisions
 
-### Decision 1: Server-Sent Events (SSE) over WebSocket
+### Decision 1: SSE over WebSocket for Streaming
 
-**Context**: Need real-time streaming from backend to frontend for chat responses
+**Context**: Streaming AI responses to browser in real-time; deployment target is Heroku Standard-2X
 
 **Options considered**:
-1. WebSocket (bidirectional, full-duplex)
-2. Server-Sent Events (unidirectional, server→client)
-3. Long polling (inefficient, high latency)
+1. WebSocket
+2. Server-Sent Events (SSE)
+3. Polling for completed results
 
 **Choice**: Server-Sent Events (SSE)
 
 **Rationale**:
-- Unidirectional communication sufficient (backend streams to frontend, frontend sends requests via HTTP)
-- Simpler than WebSocket (no need for bidirectional protocol)
-- Built-in reconnection handling
-- Works with standard HTTP/2
+- SSE is unidirectional (server → client) which matches the response streaming use case exactly
+- Heroku H12 timeout (55s) affects WebSocket connections too; SSE heartbeats are simpler to implement
+- SSE is HTTP/1.1-compatible and works through Nginx reverse proxy without special configuration
+- `X-Accel-Buffering: no` header disables Nginx response buffering for immediate event delivery
 
 **Implications**:
-- ✅ Simple implementation with FastAPI StreamingResponse
-- ✅ No additional infrastructure (works over HTTP)
-- ⚠️ Not suitable for bidirectional real-time communication (but not needed here)
+- Clarification interactions (bidirectional) require closing and reopening the stream; handled via `waiting_for_clarification` event
+- Cannot push unsolicited server events (new chat from another session); not a requirement
 
 ---
 
-### Decision 2: Tool Use Pattern with Claude API
+### Decision 2: Multi-Database Adapter Pattern
 
-**Context**: Need AI to autonomously execute SQL queries and handle errors
+**Context**: Project started with DuckDB for JSON files, then needed Azure SQL for live Ipswich data, then PostgreSQL for analytics. Each has different SQL dialects and connection mechanics.
 
 **Options considered**:
-1. Single-turn generation (generate SQL, then execute separately)
-2. Tool Use pattern (Claude autonomously calls execute_sql tool)
+1. Hardcode a single database driver
+2. Abstract base class with concrete adapters, selected by env var
 
-**Choice**: Tool Use pattern with execute_sql and ask_clarification tools
+**Choice**: Abstract base class `BaseDatabaseService` + `DB_MODE` env var
 
 **Rationale**:
-- Enables agentic behavior (Claude decides when to execute, retry, or ask for clarification)
-- Claude can see query results and iterate (multi-turn reasoning)
-- Better error recovery (Claude sees error and generates new query)
-- Supports clarification requests (Claude can ask user to disambiguate)
+- Allows deploying the same codebase against different databases (local dev = DuckDB, production = Azure SQL)
+- Azure SQL requires T-SQL syntax conversion (LIMIT → TOP, boolean literals); encapsulated in `AzureSQLDatabaseService._convert_sql_syntax()`
+- SOCKS5 proxy requirement for Azure SQL (QuotaGuard static IP) is isolated to the Azure adapter
 
 **Implications**:
-- ✅ More accurate queries through iterative refinement
-- ✅ Better error handling (Claude sees errors and retries)
-- ✅ User-friendly clarification requests
-- ⚠️ More complex implementation (requires streaming, tool handling, iteration limit)
-- ⚠️ Higher token usage (multiple turns, tool results in context)
+- Adding a new database backend requires only implementing `BaseDatabaseService` interface
+- LLM service and routes are completely database-agnostic
 
 ---
 
-### Decision 3: Learning Store with Similarity Matching
+### Decision 3: Self-Hosted JWT Auth (Replacing Supabase)
 
-**Context**: Need to improve query accuracy over time
+**Context**: Originally used Supabase for auth and conversation storage. Supabase adds latency and cost; auth needs work with Heroku SOCKS proxy setup.
 
 **Options considered**:
-1. No learning (rely on Claude's base knowledge)
-2. Simple history log (show recent queries)
-3. Similarity-based retrieval (weighted keyword matching)
+1. Keep Supabase
+2. Self-hosted bcrypt + PyJWT + RDS PostgreSQL
 
-**Choice**: Similarity-based retrieval with weighted keywords and usage tracking
+**Choice**: Self-hosted JWT authentication on AWS RDS PostgreSQL
 
 **Rationale**:
-- Provides relevant few-shot examples (similar questions → similar SQL)
-- Usage tracking prioritizes successful patterns
-- Weighted keywords (e.g., 'ballot': 4, 'hospitality': 4) boost domain-specific terms
-- Persistent storage enables learning across sessions
+- Eliminates third-party dependency for auth; full control over token expiry and user schema
+- RDS PostgreSQL already used for app data (conversations, learned queries); single connection pool
+- bcrypt + PyJWT are mature, well-audited libraries
 
 **Implications**:
-- ✅ Query accuracy improves over time
-- ✅ Domain-specific terms get boosted (Ipswich Town FC examples)
-- ✅ Usage tracking surfaces best patterns
-- ⚠️ Requires PostgreSQL for persistence
-- ⚠️ Similarity matching is simple (no embeddings, just keyword overlap)
+- JWT tokens are stateless (no revocation without token blacklist); logout is client-side token deletion
+- 1-week token expiry mitigates the lack of revocation
 
 ---
 
-### Decision 4: Factory Pattern for Database Services
+### Decision 4: SQL Learning Store with Usage-Ranked Examples
 
-**Context**: Need to support multiple database types (PostgreSQL, Azure SQL, DuckDB)
-
-**Options considered**:
-1. Single database service with if/else branching
-2. Abstract base class with concrete implementations (Factory pattern)
-
-**Choice**: Abstract base class (DatabaseServiceBase) with factory function
-
-**Rationale**:
-- Clean abstraction (each database type is separate class)
-- Easy to add new database types (create new subclass)
-- Factory function (get_database_service()) selects implementation based on config
-
-**Implications**:
-- ✅ Clean separation of concerns
-- ✅ Easy to extend with new database types
-- ✅ Type-safe with abstract methods
-- ⚠️ More files (one per database type)
-
----
-
-### Decision 5: Heartbeat Polling for Long Queries
-
-**Context**: Heroku has 55-second timeout on HTTP responses
+**Context**: Claude sometimes generates incorrect SQL for domain-specific databases (Ipswich fan data with prefixed column names). Providing relevant examples improves accuracy.
 
 **Options considered**:
-1. No heartbeat (risk timeout on long queries)
-2. Periodic heartbeat events during query execution
+1. Static few-shot examples only
+2. Static examples + user interaction history (learned queries ranked by usage)
 
-**Choice**: 15-second heartbeat with thread pool execution
+**Choice**: Hybrid: static domain examples + RDS-persisted learned queries with keyword-weighted retrieval
 
 **Rationale**:
-- Heroku 55s timeout requires activity every ~15s
-- Thread pool allows SQL to run in background while main thread sends heartbeats
-- Heartbeat events keep connection alive
+- Static examples cover known domain patterns (ticket purchase, attendance, hospitality)
+- Learned queries capture patterns Claude discovers that work for this specific database
+- Usage count boosting ensures high-frequency patterns appear first in few-shot context
+- Error patterns recorded separately; injected into system prompt as "avoid these" hints
 
 **Implications**:
-- ✅ Prevents Heroku timeout on long queries
-- ✅ User sees progress (heartbeat events show "Query running...")
-- ⚠️ More complex implementation (thread pool, polling with timeout)
-- ⚠️ Heroku-specific workaround (not needed on other platforms)
+- `clear_learned_queries` admin endpoint allows cache invalidation when schema changes
+- Memory-only fallback if RDS is unavailable
 
 ---
 
 ## Quality Attributes
 
 ### Modularity
-**Rating**: High
-**Evidence**: Clear service layer separation (LLMService, ChatService, DatabaseService, AuthService), abstract base classes (DatabaseServiceBase), factory pattern (database.py), custom hooks (useChat, useQueryHistory)
+**Rating**: high
+**Evidence**: Database adapters implement a common ABC; LLM service is database-agnostic; auth and app-data services are optional (graceful degradation if RDS unavailable); frontend hooks are independent of components
 
 ### Testability
-**Rating**: Medium
-**Evidence**: Service layer enables unit testing with mocks, but no test files found in scanned code. Dependency injection used in some services (LLMService accepts database service). Abstract base class enables test doubles for database services.
+**Rating**: medium
+**Evidence**: `pytest` with `FastAPI.TestClient` for route testing; database service interface enables mocking; LLM service not mocked in tests (requires API key)
 
 ### Performance
-**Rating**: Medium
-**Expected**: SSE streaming provides real-time feedback. Connection pooling reduces overhead (5-20 connections). LRU caching for query results. 30-second query timeout prevents runaway queries. No horizontal scaling (single instance). PostgreSQL as bottleneck for concurrent users.
+**Rating**: medium
+**Expected**: Simple queries 100–500ms; complex Azure SQL queries 1–5s; LLM + extended thinking 5–10s total; SSE heartbeat prevents timeout up to ~10 minutes of query time
 
 ### Security
-**Rating**: Medium
-**Measures**: JWT authentication with bcrypt password hashing, query validation (SELECT only, dangerous keywords blocked), SQL injection prevention via parameterized queries in some cases, admin role for privileged operations, CORS configuration. Missing: Rate limiting, input sanitization for some endpoints, SQL injection risk in raw query execution.
+**Rating**: medium
+**Measures**: JWT bearer auth with bcrypt passwords; SQL injection prevented by allowlist (SELECT/WITH only, dangerous keyword block); admin routes require `is_admin` claim in JWT; CORS configured (currently `*` for development)
 
 ### Scalability
-**Rating**: Low to Medium
-**Current capacity**: Single instance (Heroku dyno). PostgreSQL connection pool (5-20 connections). Stateless API (scales horizontally if DB can handle). SSE keeps connections open (limits concurrent users).
-**Bottleneck**: PostgreSQL (single instance), SSE connections (one per active chat), Claude API rate limits, no caching layer (Redis).
-
----
+**Rating**: low
+**Current capacity**: Single Heroku Standard-2X dyno (1 worker); in-memory conversation store not shared across dynos
+**Bottleneck**: Stateful in-memory conversation store; SSE streams tied to single process instance

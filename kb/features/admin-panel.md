@@ -1,19 +1,19 @@
 # Admin Panel
 
-**uses**: [[fastapi]], [[react-hooks]], [[postgresql]]
+**uses**: [[fastapi]], [[postgresql]], [[jwt]], [[react-hooks]], [[typescript]]
 
 ---
 
 ## Overview
 
-Admin-only panel for viewing all user conversations with role-based access control, read-only conversation viewer, and user management capabilities.
+Admin-only backend endpoints and sidebar UI for viewing all users' conversations with full message content. Protected by `require_admin` FastAPI dependency that checks the `is_admin` claim in the JWT payload. Admin users see an additional "Admin" tab in the sidebar.
 
 **Key characteristics**:
-- Role-based access control (admin flag in JWT)
-- View all conversations across all users
-- Read-only conversation viewer with message history
-- User listing and statistics
-- Admin middleware for endpoint protection
+- Single `require_admin` dependency used by all `/admin/*` routes — checks JWT `is_admin` claim
+- No separate admin password; admin status stored as `is_admin` boolean in `app_users` table
+- Admin tab hidden from non-admin users via `isAdmin` from `useAuth()`
+- Admin conversation list loads up to 200 conversations across all users
+- Clicking a conversation in admin view opens it in `AdminConversationViewer` component
 
 ---
 
@@ -22,136 +22,91 @@ Admin-only panel for viewing all user conversations with role-based access contr
 ```
 backend/app/
   api/
-    admin_routes.py        # Admin-only API endpoints
-
+    admin_routes.py        # GET /admin/conversations, /admin/users
+  services/
+    app_data.py            # get_all_conversations_admin(), get_conversation_admin()
 frontend/src/
   components/
-    SidebarTabs.tsx        # Admin tab in sidebar
-    AdminConversationViewer.tsx  # Read-only conversation display
+    SidebarTabs.tsx        # AdminPanel sub-component inside SidebarTabs
+  services/
+    api.ts                 # getAdminConversations(), getAdminConversation()
 ```
 
 ---
 
 ## Implementation Patterns
 
-### 1. Admin Routes (admin_routes.py)
+### 1. require_admin Dependency (admin_routes.py)
 
-**Purpose**: FastAPI router with admin-only endpoints protected by require_admin middleware
-
-**Interface**:
 ```python
-async def require_admin(authorization: str = Header(None)) -> dict
-
-@router.get("/admin/conversations")
-async def get_all_conversations(limit: int = 200, admin_user: dict = Depends(require_admin)) -> dict
-
-@router.get("/admin/conversations/{conversation_id}")
-async def get_conversation(conversation_id: str, admin_user: dict = Depends(require_admin)) -> dict
-
-@router.get("/admin/users")
-async def get_all_users(admin_user: dict = Depends(require_admin)) -> dict
+async def require_admin(
+    authorization: str = Header(None),
+    auth: Optional[AuthService] = Depends(get_auth)
+) -> dict:
+    if not auth:
+        raise HTTPException(status_code=503, detail="Auth service unavailable")
+    if not authorization or not authorization.startswith('Bearer '):
+        raise HTTPException(status_code=401, detail="Missing authorization token")
+    token = authorization.replace('Bearer ', '')
+    user = auth.verify_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    if not user.get('is_admin'):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
 ```
 
-**Complete Flow - require_admin()**:
-1. Extract Authorization header
-2. Check header starts with "Bearer "
-3. Extract token: token = authorization.replace("Bearer ", "")
-4. Verify token with auth.verify_token(token)
-5. Check payload has is_admin = True
-6. If any check fails: raise HTTPException 401 or 403
-7. Return user dict if admin
+### 2. Admin Endpoints (admin_routes.py)
 
-**All Behaviors**:
-- Admin authentication required for all routes
-- 401 Unauthorized if token missing or invalid
-- 403 Forbidden if user exists but is not admin
-- 503 Service Unavailable if auth service unavailable
-- Returns paginated conversation list (default limit 200)
-- Returns user list with email and admin status
+- `GET /admin/conversations?limit=200` → `{"conversations": [...]}` with `user_email` and `message_count` per conversation
+- `GET /admin/conversations/{id}` → full conversation with messages, includes `user_email`
+- `GET /admin/users` → all users with `conversation_count`
 
----
+### 3. AppDataService Admin Methods (app_data.py)
 
-### 2. Admin Sidebar Tab (SidebarTabs.tsx)
-
-**Purpose**: React component with admin tab visible only to admin users
-
-**Interface**:
-```typescript
-function AdminPanel({ onViewConversation }: { onViewConversation?: (id: string) => void }): JSX.Element
+**`get_all_conversations_admin(limit=200)`**:
+```sql
+SELECT c.id, c.user_id, c.title, c.created_at, c.updated_at, u.email,
+       (SELECT COUNT(*) FROM messages WHERE conversation_id = c.id) as message_count
+FROM conversations c
+JOIN app_users u ON c.user_id = u.id
+ORDER BY c.updated_at DESC
+LIMIT %s
 ```
 
-**Complete Flow**:
-1. Check if user is admin via useAuth().isAdmin
-2. If admin, show Admin tab button in sidebar
-3. On Admin tab click: fetch all conversations via getAdminConversations(200)
-4. Display conversations with user email badge, title, and date
-5. On conversation click: call onViewConversation(id)
+**`get_conversation_admin(conversation_id)`**: No `user_id` filter — fetches any conversation regardless of owner. Joins `app_users` to include `user_email`.
 
-**All Behaviors**:
-- Admin tab only visible if isAdmin = true
-- Fetches all conversations across all users
-- Shows user email badge for each conversation
-- Read-only view (no delete button)
-- Loading state with spinner
-- Error state with retry button
-- Relative date formatting
+**`get_all_users()`**: Includes `conversation_count` subquery.
 
----
+### 4. Frontend Admin Tab (SidebarTabs.tsx)
 
-### 3. Admin Conversation Viewer (AdminConversationViewer.tsx)
-
-**Purpose**: Read-only view of conversation details and message history
-
-**Interface**:
-```typescript
-interface AdminConversationViewerProps {
-  conversationId: string;
-}
-
-export function AdminConversationViewer({ conversationId }: AdminConversationViewerProps): JSX.Element
+**Visibility**: Admin tab button shown only if `isAdmin` from `useAuth()`:
+```tsx
+{isAdmin && (
+  <button className={`tab-btn admin-tab ${activeTab === 'admin' ? 'active' : ''}`}>
+    Admin
+  </button>
+)}
 ```
 
-**Complete Flow**:
-1. On mount: fetch conversation details via getAdminConversation(conversationId)
-2. Display conversation metadata (title, user email, created date)
-3. Render all messages in chronological order
-4. Show message role (user/assistant), content, timestamp
-5. No edit or delete capabilities (read-only)
-
-**All Behaviors**:
-- Read-only display (no interaction)
-- Shows full message history
-- Message rendering with markdown support
-- Loading state while fetching
-- Error state if conversation not found
+**`AdminPanel` component**:
+- Loads via `getAdminConversations(200)` on mount
+- Shows `user_email` badge + conversation title + relative date
+- Click calls `onViewAdminConversation?.(conv.id)` — opens in main content area via `AdminConversationViewer`
 
 ---
 
-## Usage Across Projects
+## Error Handling
 
-**Used in**:
-- [db-chat-nl-master](../projects/db-chat-nl-master/README.md) - Admin conversation monitoring
-
----
-
-## Related Technologies
-
-- **[FastAPI](../technologies/fastapi.md)** - Admin API endpoints
-- **[React Hooks](../technologies/react-hooks.md)** - Admin UI components
-- **[PostgreSQL](../technologies/postgresql.md)** - Data storage
+- Non-admin JWT: HTTP 403 "Admin access required"
+- Missing auth header: HTTP 401 "Missing authorization token"
+- Auth service down: HTTP 503 "Auth service unavailable"
+- Frontend load failure: shows error state with Retry button in `AdminPanel`
 
 ---
 
-## Variants
+## ### db-chat-nl-master Implementation
 
-### Variant 1: JWT Admin Flag (Current)
-- **When to use**: Simple role-based access with JWT
-- **Trade-offs**:
-  - ✅ Pros: Stateless, easy to implement, works with existing auth
-  - ❌ Cons: Role changes require new token, limited granularity
-
-### Variant 2: Role-Based Access Control (RBAC)
-- **When to use**: Complex permission systems, multiple roles
-- **Trade-offs**:
-  - ✅ Pros: Fine-grained permissions, dynamic role assignment
-  - ❌ Cons: More complex, requires permission database
+- `is_admin` set directly in DB — no API to promote users, only via direct SQL
+- `AdminConversationViewer` component (`frontend/src/components/AdminConversationViewer.tsx`) renders the full conversation when admin clicks in sidebar
+- Admin tab not shown in `SidebarTabs` when user is not logged in or not admin (`isAuthenticated && isAdmin` pattern)

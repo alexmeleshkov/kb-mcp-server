@@ -1,10 +1,16 @@
-"""Tests for import/parser.py using the real KB at ../ai-knowledge-db/docs/kb/."""
+"""Tests for import/parser.py using the KB at ./kb (KB_SOURCE_PATH).
+
+These tests verify that the parser correctly reads KB files and produces
+structured dataclasses + edges. Counts and IDs depend on what's in the KB,
+so we test structural invariants rather than hardcoded values.
+"""
 import pytest
 from pathlib import Path
 
-from import_.parser import parse_kb, KBData, Project, Feature, Technology, Snippet
+from import_.parser import parse_kb, KBData
+from import_.config import config
 
-KB_PATH = str(Path(__file__).parent.parent.parent / "ai-knowledge-db" / "docs" / "kb")
+KB_PATH = config.KB_SOURCE_PATH
 
 
 @pytest.fixture(scope="module")
@@ -13,159 +19,97 @@ def kb() -> KBData:
 
 
 # ---------------------------------------------------------------------------
-# Entity counts
+# Structural invariants (work regardless of KB content)
 # ---------------------------------------------------------------------------
 
-def test_project_count(kb: KBData) -> None:
-    assert len(kb.projects) == 1
+def test_parse_returns_kbdata(kb: KBData) -> None:
+    assert isinstance(kb, KBData)
 
 
-def test_feature_count(kb: KBData) -> None:
-    assert len(kb.features) == 15
+def test_projects_have_required_fields(kb: KBData) -> None:
+    for project in kb.projects:
+        assert project.id
+        assert project.name
 
 
-def test_feature_backend_count(kb: KBData) -> None:
-    assert sum(1 for f in kb.features if f.type == "backend") == 10
-
-
-def test_feature_ui_count(kb: KBData) -> None:
-    assert sum(1 for f in kb.features if f.type == "ui") == 5
-
-
-def test_technology_count(kb: KBData) -> None:
-    assert len(kb.technologies) == 11
-
-
-def test_snippet_count(kb: KBData) -> None:
-    assert len(kb.snippets) == 12
-
-
-# ---------------------------------------------------------------------------
-# Project fields
-# ---------------------------------------------------------------------------
-
-def test_project_id(kb: KBData) -> None:
-    project = kb.projects[0]
-    assert project.id == "db-chat-nl-master"
-
-
-def test_project_name(kb: KBData) -> None:
-    project = kb.projects[0]
-    assert project.name == "Database Chat NL (Master)"
-
-
-def test_project_technologies_count(kb: KBData) -> None:
-    project = kb.projects[0]
-    assert len(project.technologies) == 9
-
-
-def test_project_capabilities_count(kb: KBData) -> None:
-    project = kb.projects[0]
-    assert len(project.capabilities) == 10
-
-
-def test_project_known_technologies(kb: KBData) -> None:
-    project = kb.projects[0]
-    assert "fastapi" in project.technologies
-    assert "postgresql" in project.technologies
-    assert "jwt-bcrypt" in project.technologies
-
-
-def test_project_known_capabilities(kb: KBData) -> None:
-    project = kb.projects[0]
-    assert "jwt-authentication" in project.capabilities
-    assert "data-streaming" in project.capabilities
-    assert "natural-language-sql" in project.capabilities
-
-
-# ---------------------------------------------------------------------------
-# Feature types
-# ---------------------------------------------------------------------------
-
-def test_ui_only_features_have_ui_type(kb: KBData) -> None:
-    # These ids exist only in features/ui/, not in features/ root
-    ui_only_ids = {"authentication-page", "chat-interface", "sidebar-navigation"}
-    features_by_id_type = {(f.id, f.type) for f in kb.features}
-    for uid in ui_only_ids:
-        assert (uid, "ui") in features_by_id_type, f"{uid} should have type='ui'"
-        assert (uid, "backend") not in features_by_id_type, (
-            f"{uid} should not have type='backend'"
-        )
-
-
-def test_all_feature_types_are_valid(kb: KBData) -> None:
+def test_features_have_valid_type(kb: KBData) -> None:
     for feature in kb.features:
         assert feature.type in ("backend", "ui"), (
             f"{feature.id} has unexpected type {feature.type!r}"
         )
 
 
-def test_feature_has_content(kb: KBData) -> None:
+def test_features_have_content(kb: KBData) -> None:
     for feature in kb.features:
         assert feature.content.strip(), f"{feature.id} has empty content"
 
 
-def test_feature_has_name(kb: KBData) -> None:
-    for feature in kb.features:
-        assert feature.name.strip(), f"{feature.id} has empty name"
-
-
-# ---------------------------------------------------------------------------
-# Snippets
-# ---------------------------------------------------------------------------
-
-def test_snippet_languages(kb: KBData) -> None:
-    languages = {s.language for s in kb.snippets}
-    assert "python" in languages
-    assert "typescript" in languages
-
-
-def test_python_snippet_count(kb: KBData) -> None:
-    assert sum(1 for s in kb.snippets if s.language == "python") == 6
-
-
-def test_typescript_snippet_count(kb: KBData) -> None:
-    assert sum(1 for s in kb.snippets if s.language == "typescript") == 6
-
-
-def test_snippet_technology_inferred_from_prefix(kb: KBData) -> None:
-    by_id = {s.id: s for s in kb.snippets}
-    assert by_id["fastapi-jwt-bcrypt-auth"].technology == "fastapi"
-    assert by_id["postgresql-connection-pooling"].technology == "postgresql"
-    assert by_id["sqlalchemy-orm-dataclass-models"].technology == "sqlalchemy"
-    assert by_id["typescript-sse-client-streaming"].technology == "typescript"
-    assert by_id["react-context-auth-provider-useAuth"].technology == "react"
-
-
-def test_snippet_has_title(kb: KBData) -> None:
+def test_snippets_have_language(kb: KBData) -> None:
     for snippet in kb.snippets:
-        assert snippet.title.strip(), f"{snippet.id} has empty title"
+        assert snippet.language, f"{snippet.id} has empty language"
 
 
-def test_snippet_has_content(kb: KBData) -> None:
+def test_snippets_have_technology(kb: KBData) -> None:
+    for snippet in kb.snippets:
+        assert snippet.technology, f"{snippet.id} has empty technology"
+
+
+def test_snippets_have_content(kb: KBData) -> None:
     for snippet in kb.snippets:
         assert snippet.content.strip(), f"{snippet.id} has empty content"
 
 
-# ---------------------------------------------------------------------------
-# Template exclusion
-# ---------------------------------------------------------------------------
-
-def test_no_template_projects(kb: KBData) -> None:
+def test_no_template_entities(kb: KBData) -> None:
     for project in kb.projects:
-        assert not project.id.startswith("_"), f"Template project leaked: {project.id}"
-
-
-def test_no_template_features(kb: KBData) -> None:
+        assert "_template" not in project.id, f"Template leaked: {project.id}"
     for feature in kb.features:
-        assert not feature.id.startswith("_"), f"Template feature leaked: {feature.id}"
-
-
-def test_no_template_technologies(kb: KBData) -> None:
+        assert "_template" not in feature.id, f"Template leaked: {feature.id}"
     for tech in kb.technologies:
-        assert not tech.id.startswith("_"), f"Template technology leaked: {tech.id}"
-
-
-def test_no_template_snippets(kb: KBData) -> None:
+        assert "_template" not in tech.id, f"Template leaked: {tech.id}"
     for snippet in kb.snippets:
-        assert not snippet.id.startswith("_"), f"Template snippet leaked: {snippet.id}"
+        assert "_template" not in snippet.id, f"Template leaked: {snippet.id}"
+
+
+# ---------------------------------------------------------------------------
+# Edge invariants
+# ---------------------------------------------------------------------------
+
+def test_edges_have_valid_rel_types(kb: KBData) -> None:
+    valid = {"HAS", "USES", "KNOWS"}
+    for edge in kb.edges:
+        assert edge.rel_type in valid, f"Unknown rel_type: {edge.rel_type}"
+
+
+def test_edges_have_non_empty_ids(kb: KBData) -> None:
+    for edge in kb.edges:
+        assert edge.src_id, f"Edge has empty src_id: {edge}"
+        assert edge.dst_id, f"Edge has empty dst_id: {edge}"
+
+
+def test_projects_produce_uses_edges(kb: KBData) -> None:
+    """Projects with uses: in meta.yaml should produce USES edges."""
+    if not kb.projects:
+        pytest.skip("No projects in KB")
+    project_ids = {p.id for p in kb.projects}
+    uses_edges = [e for e in kb.edges if e.rel_type == "USES" and e.src_id in project_ids]
+    assert len(uses_edges) > 0, "Expected at least one Project-[:USES]->Technology edge"
+
+
+def test_projects_produce_has_edges(kb: KBData) -> None:
+    """Projects with has: in meta.yaml should produce HAS edges."""
+    if not kb.projects:
+        pytest.skip("No projects in KB")
+    project_ids = {p.id for p in kb.projects}
+    has_edges = [e for e in kb.edges if e.rel_type == "HAS" and e.src_id in project_ids]
+    assert len(has_edges) > 0, "Expected at least one Project-[:HAS]->Feature/Language edge"
+
+
+def test_snippet_edges_exist(kb: KBData) -> None:
+    """Each snippet should produce Language-[:HAS]->Snippet and Technology-[:HAS]->Snippet edges."""
+    if not kb.snippets:
+        pytest.skip("No snippets in KB")
+    snippet_ids = {s.id for s in kb.snippets}
+    snippet_edges = [e for e in kb.edges if e.dst_id in snippet_ids]
+    assert len(snippet_edges) >= len(kb.snippets), (
+        f"Expected at least {len(kb.snippets)} snippet edges, got {len(snippet_edges)}"
+    )

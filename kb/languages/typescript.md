@@ -1,296 +1,170 @@
 # TypeScript
 
-**Category**: Programming Language
-**Website**: https://www.typescriptlang.org/
-**Documentation**: https://www.typescriptlang.org/docs/
+**Version**: 5.2.2
+**Ecosystem**: npm / package.json
+**Typing**: static
 
 ---
 
 ## Overview
 
-TypeScript is a typed superset of JavaScript that compiles to plain JavaScript. It adds optional static typing, interfaces, classes, and modern ECMAScript features to JavaScript.
+TypeScript is the frontend language for [[db-chat-nl-master]]. All React components, custom hooks, service functions, and type definitions are written in TypeScript with strict typing. The build tool is Vite 5 with `tsc` for type-checking before each production build.
 
 ---
 
-## Key Features
+## Characteristics
 
-**Static Typing**: Catch errors at compile time, not runtime
-**Type Inference**: Automatic type detection
-**Interfaces**: Define object shapes and contracts
-**Generics**: Reusable, type-safe components
-**Enums**: Named constants
-**Modern JavaScript**: ES6+ features compiled to ES5
+**Paradigms**:
+- Functional (React functional components, custom hooks)
+- Module-based (ES modules, named exports throughout)
+- Type-first (discriminated union types for SSE events)
+
+**Strengths**:
+- Discriminated unions model the 9-variant SSE event stream safely
+- Interfaces shared between API layer and component props
+- IDE support for catching API contract mismatches at compile time
+
+**Weaknesses**:
+- Build step required (tsc + vite build)
+- Type-safe streaming requires manual `as` assertions at the parse boundary
+
+**Learning Curve**: medium
+**Community Size**: very-large
+**Job Market**: excellent
 
 ---
 
-## Common Use Cases
+## Conventions & Style
 
-- **Large Applications**: Type safety for maintainability
-- **APIs**: Type-safe request/response models
-- **React Apps**: Props and state typing
-- **Node.js**: Backend with type safety
-- **Libraries**: Publish with type definitions
+### Naming Conventions
+
+- Interfaces: PascalCase with `I`-prefix omitted (`ChatMessage`, `QueryResult`, `StreamEvent`)
+- Custom hooks: `use` prefix, camelCase (`useChat`, `useAuth`, `useQueryHistory`)
+- API functions: camelCase verbs (`sendMessageStreaming`, `getConversations`, `deleteConversation`)
+- Type unions: PascalCase (`StreamEvent`, `ViewMode`, `ProgressStage`)
+- Files: camelCase for hooks/services (`useChat.ts`, `api.ts`), PascalCase for components (`ChatContainer.tsx`)
+
+### Code Style
+
+- All API-facing interfaces defined in `frontend/src/types/chat.ts`
+- Service functions in `frontend/src/services/api.ts` — all async, return typed promises
+- Internal `ApiError` class carries HTTP `status: number` alongside `message`
+- `useCallback` used consistently for event handlers and hook functions to prevent unnecessary re-renders
+- `useRef` used for mutable state that should not trigger re-renders (`abortControllerRef`, `startTimeRef`, `timerRef`)
+
+### Best Practices
+
+- Discriminated union `StreamEvent` in `api.ts` covers all 9 SSE event types — consumed via `switch (event.type)` in `useChat.ts`
+- Auth token stored in `localStorage` under key `'auth_token'`; helper functions `getAuthToken()`, `setAuthToken()`, `removeAuthToken()` centralized in `api.ts`
+- `AbortController` wired to each fetch stream so `cancelStream()` cleanly aborts the `ReadableStream` reader
+- `crypto.randomUUID()` used for generating client-side message IDs (no external UUID library)
 
 ---
 
-## Prerequisites
+## Package Management
 
-**Installation**:
+**Primary Tool**: npm
+
 ```bash
-npm install -g typescript
-
-# Or per-project
-npm install --save-dev typescript
+cd frontend && npm install
+npm run build   # tsc && vite build
+npm run dev     # vite dev server with proxy to FastAPI
 ```
 
-**tsconfig.json**:
-```json
-{
-  "compilerOptions": {
-    "target": "ES2020",
-    "module": "commonjs",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true
-  }
-}
-```
+**Production dependencies** (from `frontend/package.json`):
+- `react@^18.2.0` + `react-dom@^18.2.0` — UI framework
+- `chart.js@^4.5.1` + `react-chartjs-2@^5.3.1` — query result charts
+- `react-markdown@^9.0.1` + `remark-gfm@^4.0.0` — markdown rendering in assistant messages
 
----
-
-## Basic Types
-
-```typescript
-// Primitives
-let name: string = "Alice";
-let age: number = 30;
-let active: boolean = true;
-
-// Arrays
-let numbers: number[] = [1, 2, 3];
-let strings: Array<string> = ["a", "b"];
-
-// Objects
-let user: { name: string; age: number } = {
-  name: "Bob",
-  age: 25
-};
-
-// Functions
-function greet(name: string): string {
-  return `Hello, ${name}`;
-}
-
-// Union types
-let id: string | number = "123";
-
-// Literal types
-let status: "active" | "inactive" = "active";
-```
-
----
-
-## Interfaces
-
-```typescript
-interface User {
-  id: string;
-  email: string;
-  age?: number;  // Optional
-  readonly createdAt: Date;  // Read-only
-}
-
-function createUser(data: User): User {
-  return { ...data, createdAt: new Date() };
-}
-
-// Extending interfaces
-interface Admin extends User {
-  permissions: string[];
-}
-```
-
----
-
-## Type Aliases
-
-```typescript
-type ID = string | number;
-
-type ApiResponse<T> = {
-  data: T;
-  error: string | null;
-  loading: boolean;
-};
-
-type User = {
-  id: ID;
-  name: string;
-};
-
-const response: ApiResponse<User> = {
-  data: { id: 1, name: "Alice" },
-  error: null,
-  loading: false
-};
-```
-
----
-
-## Generics
-
-```typescript
-function identity<T>(value: T): T {
-  return value;
-}
-
-interface Box<T> {
-  value: T;
-}
-
-const stringBox: Box<string> = { value: "hello" };
-const numberBox: Box<number> = { value: 42 };
-
-// Generic constraints
-function getProperty<T, K extends keyof T>(obj: T, key: K): T[K] {
-  return obj[key];
-}
-```
-
----
-
-## React with TypeScript
-
-```typescript
-import React, { useState } from 'react';
-
-interface Props {
-  name: string;
-  age?: number;
-  onUpdate: (name: string) => void;
-}
-
-const UserCard: React.FC<Props> = ({ name, age, onUpdate }) => {
-  const [editing, setEditing] = useState(false);
-
-  return (
-    <div>
-      <h2>{name}</h2>
-      {age && <p>Age: {age}</p>}
-      <button onClick={() => onUpdate(name)}>Update</button>
-    </div>
-  );
-};
-```
-
----
-
-## Utility Types
-
-```typescript
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
-
-// Partial - all properties optional
-type PartialUser = Partial<User>;
-
-// Required - all properties required
-type RequiredUser = Required<User>;
-
-// Pick - select specific properties
-type UserPreview = Pick<User, 'id' | 'name'>;
-
-// Omit - exclude specific properties
-type UserWithoutEmail = Omit<User, 'email'>;
-
-// Record - map keys to type
-type UserMap = Record<string, User>;
-```
-
----
-
-## Best Practices
-
-**DO**:
-- Enable strict mode in tsconfig.json
-- Use interfaces for object shapes
-- Prefer type inference over explicit types
-- Use generics for reusable code
-- Define types for API responses
-- Use const assertions for literal types
-
-**DON'T**:
-- Don't use `any` (use `unknown` instead)
-- Don't ignore TypeScript errors
-- Don't over-complicate types
-- Don't use type assertions unnecessarily
-- Don't skip type checking with `//@ts-ignore`
-
----
-
-## Type Guards
-
-```typescript
-function isString(value: unknown): value is string {
-  return typeof value === 'string';
-}
-
-function processValue(value: string | number) {
-  if (isString(value)) {
-    console.log(value.toUpperCase());
-  } else {
-    console.log(value.toFixed(2));
-  }
-}
-```
+**Dev dependencies**:
+- `typescript@^5.2.2`
+- `vite@^5.0.8` + `@vitejs/plugin-react@^4.2.1`
+- `@types/react@^18.2.43` + `@types/react-dom@^18.2.17`
 
 ---
 
 ## Common Patterns
 
-### Discriminated Unions
+### Discriminated Union SSE Event Types
+
+`frontend/src/services/api.ts` defines 9 separate interfaces each with a literal `type` field, united as:
+
 ```typescript
-type Success = { status: 'success'; data: any };
-type Error = { status: 'error'; message: string };
-type Loading = { status: 'loading' };
-
-type ApiState = Success | Error | Loading;
-
-function handleState(state: ApiState) {
-  switch (state.status) {
-    case 'success':
-      return state.data;
-    case 'error':
-      return state.message;
-    case 'loading':
-      return 'Loading...';
-  }
-}
+export type StreamEvent =
+  | StreamThinkingStartEvent     // { type: 'thinking_start' }
+  | StreamThinkingEvent          // { type: 'thinking'; content: string }
+  | StreamThinkingEndEvent       // { type: 'thinking_end' }
+  | StreamTextEvent              // { type: 'text'; content: string }
+  | StreamToolStartEvent         // { type: 'tool_start'; tool, query, reasoning? }
+  | StreamToolResultEvent        // { type: 'tool_result'; query, success, rows?, ... }
+  | StreamErrorEvent             // { type: 'error'; message: string }
+  | StreamDoneEvent              // { type: 'done'; queries[], conversation_id? }
+  | StreamHeartbeatEvent         // { type: 'heartbeat' }
+  | StreamClarificationEvent     // { type: 'clarification_needed'; question, options, context? }
+  | StreamWaitingForClarificationEvent; // { type: 'waiting_for_clarification'; ... }
 ```
+
+### ReadableStream SSE Parser (no EventSource)
+
+`sendMessageStreaming()` in `api.ts` uses `fetch()` with `response.body.getReader()` and `TextDecoder` to parse SSE manually. This is required because `EventSource` does not support POST requests or custom auth headers:
+
+- `decoder.decode(value, { stream: true })` handles partial UTF-8 chunks
+- Lines buffered; `data: ` prefix stripped; JSON parsed per-line
+- `AbortSignal` passed to `fetch()` for cancellation
+
+### Context + Hook Auth Pattern
+
+`frontend/src/hooks/useAuth.tsx` exports both `AuthProvider` (wraps app with `AuthContext.Provider`) and `useAuth()` (consumer hook that throws if used outside provider). `App.tsx` wraps with `<AuthProvider>` → `<AuthWrapper>` checks `isAuthenticated` → renders `<AuthPage>` or `<AppContent>`.
+
+### StreamingState Interface in useChat
+
+`useChat.ts` maintains a single `StreamingState` object with 8 fields including `ProgressStage` (`'connecting' | 'thinking' | 'generating_sql' | 'executing_query' | 'processing_results'`), `elapsedMs` updated by `window.setInterval(..., 100)` via `useEffect`, and `clarification: ClarificationRequest | null` for the clarification flow.
+
+### Task Polling with Timeout
+
+`api.ts` exports `pollTaskStatus()` — polls `GET /tasks/{id}` every 1000ms up to 300000ms (5 minutes). Returns the final `ChatResponse` on `status === 'completed'`, throws `ApiError(408)` on timeout. Used by `sendMessage()` when the sync response has `is_async: true`.
+
+### Key reset via chatKey
+
+`App.tsx` uses `chatKey` (integer state) as the `key` prop on `<ChatContainer>`. Incrementing `chatKey` forces React to fully unmount and remount the component — used for "New Chat" to reset all local state without explicit clearing logic.
 
 ---
 
-## Alternatives
+## Testing
 
-**Flow**: Facebook's type checker (less popular)
-**JSDoc**: Type annotations in comments (no compilation)
-**ReScript**: Different syntax, stronger types
-**Plain JavaScript**: No types (faster to write, harder to maintain)
+No dedicated TypeScript test framework configured in `package.json`. Integration testing handled via the Python `backend/scripts/test_chat.py` smoke test that exercises the streaming endpoint end-to-end.
 
-**Why TypeScript**:
-- Industry standard
-- Excellent tooling and IDE support
-- Catches bugs at compile time
-- Self-documenting code
-- Great for large teams
+---
+
+## Performance Tips
+
+1. **useCallback on all handlers**: Every function passed as a prop or used in `useEffect` deps is wrapped in `useCallback` to prevent child re-renders. `sendUserMessage`, `clearChat`, `cancelStream`, `loadConversation` all memoized.
+
+2. **Streaming buffer strategy**: `buffer += decoder.decode(value, { stream: true })` accumulates raw bytes; `buffer.split('\n')` processes complete lines and keeps the last incomplete line for the next chunk — avoids split UTF-8 characters causing parse failures.
+
+3. **useRef for timers**: `timerRef`, `startTimeRef`, and `abortControllerRef` are `useRef` (not `useState`) so timer updates do not cause extra renders. Only `elapsedMs` flows into `streamingState` state.
+
+---
+
+## Common Libraries by Domain
+
+**UI Framework**:
+- `react@18.2` + `react-dom@18.2` — SPA with functional components and hooks; no class components
+
+**Data Visualization**:
+- `chart.js@4.5.1` + `react-chartjs-2@5.3.1` — Bar/Line/Pie charts for SQL query results in `QueryChart.tsx`
+
+**Content Rendering**:
+- `react-markdown@9.0.1` + `remark-gfm@4.0.0` — renders assistant message markdown with GFM tables
+
+**Build**:
+- `vite@5.0.8` + `@vitejs/plugin-react@4.2.1` — HMR dev server, production SPA build
+- `typescript@5.2.2` — type checking before build (`tsc && vite build`)
 
 ---
 
 ## Related
 
-**Used in projects**: [[db-chat-nl-master]]
-**Features**: [[real-time-chat]], [[data-visualization]]
-**Technologies often used with**: [[react-hooks]], [[fastapi]]
+**Technologies in this language**: [[react]], [[react-hooks]], [[chartjs]], [[vite]], [[sse]]
+**Projects using this**: [[db-chat-nl-master]]
+**Code snippets**: See `snippets/typescript/`

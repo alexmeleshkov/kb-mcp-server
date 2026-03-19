@@ -5,31 +5,22 @@
 
 This project implements the following UI features:
 
-## Chat Interface
+## chat-interface
 Complete UI patterns: [chat-interface.md](../../features/ui/chat-interface.md)
 
-Main chat area with streaming responses, message history, input field, and real-time updates. Includes progress indicators, clarification system, and query result visualization.
-
-## Sidebar Navigation
-Complete UI patterns: [sidebar-navigation.md](../../features/ui/sidebar-navigation.md)
-
-Left sidebar with tabbed interface for conversation history and admin access. Includes conversation list, delete functionality, and relative date formatting.
-
-## Admin Panel
-Complete UI patterns: [admin-panel.md](../../features/ui/admin-panel.md)
-
-Read-only conversation viewer for administrators to review all user conversations with full message history and user identification.
-
-## Data Visualization
-Complete UI patterns: [data-visualization.md](../../features/ui/data-visualization.md)
-
-Intelligent chart generation for query results with auto-detection of chartable data. Supports bar, line, and pie charts with toggle visibility.
-
-## Authentication Page
+## authentication-page
 Complete UI patterns: [authentication-page.md](../../features/ui/authentication-page.md)
 
-Login interface with email/password form, branded design, password visibility toggle, and comprehensive error handling.
+## sidebar-navigation
+Complete UI patterns: [sidebar-navigation.md](../../features/ui/sidebar-navigation.md)
+
+## admin-panel-ui
+Complete UI patterns: [admin-panel-ui.md](../../features/ui/admin-panel-ui.md)
+
+## data-visualization
+Complete UI patterns: [data-visualization.md](../../features/ui/data-visualization.md)
+
+## query-history
+Complete UI patterns: [query-history.md](../../features/ui/query-history.md)
 
 ---
-
-**Note**: For complete layout descriptions, visual states, user flows, and responsive behavior, see the linked UI feature documentation files.

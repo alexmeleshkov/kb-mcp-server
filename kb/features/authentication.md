@@ -1,242 +1,172 @@
 # Authentication
 
-**Category**: Security / User Management
-**uses**: [[jwt]], [[bcrypt]], [[fastapi]]
-**Related Projects**: [[db-chat-nl-master]]
+**uses**: [[jwt]], [[bcrypt]], [[fastapi]], [[postgresql]], [[react-hooks]], [[typescript]]
 
 ---
 
 ## Overview
 
-User authentication and session management enabling secure user registration, login, and authorization. Supports stateless and stateful authentication patterns with role-based access control.
+Self-hosted JWT authentication replacing Supabase Auth. Uses bcrypt for password hashing and PyJWT for HS256 tokens with 7-day expiry. Frontend persists token in localStorage and sends as Bearer header. Auth is optional on the chat endpoint — unauthenticated users can still query but their conversations are not persisted.
 
-**Core Capabilities**:
-- User registration and login
-- Password security (hashing, salting, validation)
-- Session/token management
-- Role-based access control (RBAC)
-- Protected endpoint authorization
-- Logout and session invalidation
-
----
-
-## Key Concepts
-
-**Authentication**: Verifying user identity (who are you?)
-**Authorization**: Verifying permissions (what can you do?)
-**Session Management**: Tracking authenticated users across requests
-**Password Security**: Hashing, salting, validation rules
-**Token-based Auth**: Stateless authentication using signed tokens
-**Role-based Access**: Different permissions for user roles (admin, user, etc.)
+**Key characteristics**:
+- HS256 JWT tokens, 168-hour (7-day) expiry
+- bcrypt password hashing via `bcrypt.hashpw()` with `bcrypt.gensalt()`
+- `is_admin` flag embedded in JWT payload — admin routes check this claim
+- Stateless logout (frontend deletes token; no server-side revocation)
+- Register is currently disabled in UI (`mode: AuthMode = 'login'` hardcoded in AuthPage.tsx)
 
 ---
 
-## Common Patterns
+## File Structure
 
-### 1. Registration Flow
-1. User submits email + password
-2. Validate email format and password strength
-3. Check if user already exists
-4. Hash password with salt
-5. Store user in database
-6. Generate session/token
-7. Return user data + session/token
-
-### 2. Login Flow
-1. User submits email + password
-2. Find user by email
-3. Verify password against stored hash
-4. Generate session/token
-5. Return user data + session/token
-
-### 3. Authorization Flow
-1. Extract session/token from request (header, cookie)
-2. Validate session/token (signature, expiration)
-3. Extract user identity and roles
-4. Check permissions for requested resource
-5. Allow/deny access
-
-### 4. Logout Flow
-- **Stateful**: Invalidate session in database/cache
-- **Stateless**: Client discards token (optional: token blacklist)
+```
+backend/app/
+  services/
+    auth.py               # AuthService — bcrypt + JWT operations, DB queries
+  api/
+    auth_routes.py        # POST /auth/register, /auth/login, GET /auth/me
+frontend/src/
+  hooks/
+    useAuth.tsx           # useAuth() — auth state, login/register/logout
+  services/
+    api.ts                # login(), register(), getCurrentUser() API calls
+```
 
 ---
 
-## Implementation Variants
+## Implementation Patterns
 
-### Stateless (Token-based)
-**Technologies**: [[jwt]], [[oauth2]], [[api-keys]]
-- Tokens contain user data (signed, cannot be forged)
-- No server-side session storage
-- Scalable (no shared session state)
-- Logout requires client to discard token (or token blacklist)
+### 1. AuthService (auth.py)
 
-### Stateful (Session-based)
-**Technologies**: [[session-cookies]], [[redis-sessions]], [[postgresql-sessions]]
-- Server stores session data
-- Client gets session ID (in cookie)
-- Easy to revoke sessions
-- Requires shared session store for scaling
+**Constants**:
+```python
+JWT_ALGORITHM = 'HS256'
+JWT_EXPIRATION_HOURS = 24 * 7  # 168 hours = 1 week
+```
+
+**Token payload structure**:
+```python
+{
+    'user_id': str,     # UUID as string
+    'email': str,
+    'is_admin': bool,
+    'exp': datetime,    # utcnow() + 168 hours
+    'iat': datetime     # utcnow()
+}
+```
+
+**`register(email, password)`**:
+1. Normalizes email to lowercase
+2. Checks `SELECT id FROM app_users WHERE email = %s`
+3. On duplicate: returns `{'error': 'Email already registered'}`
+4. Hashes password: `bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')`
+5. `INSERT INTO app_users (email, password_hash) RETURNING id, email, created_at`
+6. Creates token with `is_admin=False`
+7. Returns `{'user': {...}, 'token': token}`
+
+**`login(email, password)`**:
+1. `SELECT id, email, password_hash, is_admin FROM app_users WHERE email = %s`
+2. Missing user: returns `{'error': 'Invalid email or password'}` (same message as wrong password — no user enumeration)
+3. `bcrypt.checkpw(password.encode('utf-8'), hash.encode('utf-8'))`
+4. On success: `UPDATE app_users SET last_login_at = NOW() WHERE id = %s`
+5. Token includes actual `is_admin` value from DB
+
+**`verify_token(token)`**:
+- Returns `{'user_id', 'email', 'is_admin'}` dict on success
+- Returns `None` on `jwt.ExpiredSignatureError` or `jwt.InvalidTokenError`
+
+**Connection pool pattern**: `AuthService` accepts either a psycopg2 pool or direct connection. `_get_connection()` calls `getconn()` if pool, returns as-is otherwise. `_put_connection()` returns to pool if pool.
+
+**Singleton**: `_auth_service: Optional[AuthService] = None` at module level; `get_auth_service()` / `init_auth_service()` manage it.
+
+### 2. Auth Routes (auth_routes.py)
+
+**Routes**:
+- `POST /auth/register` → `RegisterRequest(email: EmailStr, password: str)` → `AuthResponse(user, access_token)`
+- `POST /auth/login` → `LoginRequest(email, password)` → `AuthResponse(user, access_token)`
+- `POST /auth/logout` → requires `get_current_user` dep → `MessageResponse` (stateless, frontend deletes token)
+- `GET /auth/me` → requires `get_current_user` dep → `UserResponse(id, email, is_admin)`
+- `GET /auth/status` → `{"available": bool, "provider": "jwt"}`
+
+**`get_current_user` dependency**:
+1. Requires `Authorization` header
+2. Splits `"Bearer <token>"`, validates format
+3. Calls `auth.verify_token(token)` — raises HTTP 401 if None
+4. Returns `{'id': user_id, 'email', 'is_admin'}`
+
+### 3. Admin guard (admin_routes.py)
+
+**`require_admin` dependency**:
+```python
+async def require_admin(authorization: str = Header(None), auth = Depends(get_auth)) -> dict:
+    ...
+    if not user.get('is_admin'):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+```
+
+Used by all `/admin/*` routes — no separate admin password, uses the same JWT with `is_admin=True` claim.
+
+### 4. Frontend Auth Hook (useAuth.tsx)
+
+**State managed**: `user`, `token`, `isAuthenticated`, `isAdmin`
+
+**`login(email, password)`**: calls `api.login()`, stores token in `localStorage.setItem('auth_token', token)`, updates state.
+
+**`logout()`**: calls `localStorage.removeItem('auth_token')`, clears state.
+
+**Persistence**: On hook init, checks `localStorage.getItem('auth_token')`, calls `getCurrentUser()` to validate and restore session.
+
+**`isAdmin`**: derived from `user.is_admin` field populated from JWT payload via `/auth/me`.
+
+---
+
+## Dependencies
+
+**Backend Python packages**:
+- `bcrypt` — password hashing
+- `PyJWT` (`import jwt`) — token encode/decode
+
+**Configuration (environment variables)**:
+- `JWT_SECRET` — signing secret (accessed via `get_settings().jwt_secret`)
+
+**Database schema** (rds_schema.sql):
+```sql
+CREATE TABLE app_users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    is_admin BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    last_login_at TIMESTAMPTZ
+);
+```
+
+---
+
+## Error Handling
+
+- Invalid token: `verify_token()` returns `None` → HTTP 401 "Invalid or expired token"
+- Expired token: `jwt.ExpiredSignatureError` caught → `None` → HTTP 401
+- Auth service unavailable: HTTP 503 "Authentication service unavailable"
+- Duplicate email: HTTP 400 "Email already registered"
+- Wrong credentials: HTTP 401 "Invalid email or password" (no distinguishing user-not-found vs wrong-password)
 
 ---
 
 ## Security Considerations
 
-**Password Security**:
-- Hash passwords with strong algorithm ([[bcrypt]], [[argon2]], [[scrypt]])
-- Use salt per password (prevents rainbow table attacks)
-- Enforce minimum password length (8+ characters)
-- Never store plain text passwords
-- Never log or return passwords in responses
-
-**Token/Session Security**:
-- Use HTTPS in production (prevents token interception)
-- Set appropriate token expiration (balance UX vs security)
-- Validate token signature on every request
-- Use secure random secret keys
-- Store secrets in environment variables
-
-**API Security**:
-- Return generic error messages (prevent email enumeration)
-- Use constant-time password comparison (prevent timing attacks)
-- Rate limit authentication endpoints (prevent brute force)
-- Implement account lockout after failed attempts
-- Validate input (SQL injection, XSS prevention)
-
-**Authorization**:
-- Verify permissions on every protected endpoint
-- Use role/permission checks (not just "is authenticated")
-- Implement least privilege principle
-- Audit sensitive operations
+- Same error message for wrong email and wrong password (prevents user enumeration)
+- `last_login_at` tracked in DB for audit trail
+- No rate limiting on login attempts (noted as missing in code)
+- `is_admin` must be set directly in DB; no API to promote users
 
 ---
 
-## Frontend Integration
+## ### db-chat-nl-master Implementation
 
-**Login UI**:
-- Email and password input fields
-- Email validation (format)
-- Password visibility toggle
-- Loading state during submission
-- Clear error messages
-- Redirect on success
-
-**Token/Session Storage**:
-- localStorage (accessible to JavaScript)
-- sessionStorage (cleared on tab close)
-- httpOnly cookies (not accessible to JavaScript - more secure)
-
-**Protected API Calls**:
-- Include token in Authorization header or cookie
-- Handle 401 responses (redirect to login)
-- Handle 403 responses (insufficient permissions)
-- Auto-refresh tokens before expiration
-
----
-
-## Related Technologies
-
-**Token Generation**: [[jwt]], [[oauth2]], [[paseto]]
-**Password Hashing**: [[bcrypt]], [[argon2]], [[scrypt]]
-**Session Storage**: [[redis]], [[postgresql]], [[memcached]]
-**Frontend**: [[react-hooks]], [[vue-composables]], [[angular-services]]
-**Backend**: [[fastapi]], [[express]], [[django]], [[spring-boot]]
-
----
-
-## Usage Examples
-
-### Registration API
-```
-POST /auth/register
-Content-Type: application/json
-
-{
-  "email": "user@example.com",
-  "password": "securepass123"
-}
-
-Response (200):
-{
-  "user": {
-    "id": "1",
-    "email": "user@example.com",
-    "role": "user"
-  },
-  "token": "..."
-}
-```
-
-### Login API
-```
-POST /auth/login
-Content-Type: application/json
-
-{
-  "email": "user@example.com",
-  "password": "securepass123"
-}
-
-Response (200):
-{
-  "user": {
-    "id": "1",
-    "email": "user@example.com",
-    "role": "user"
-  },
-  "token": "..."
-}
-```
-
-### Protected Endpoint
-```
-GET /auth/me
-Authorization: Bearer <token>
-
-Response (200):
-{
-  "id": "1",
-  "email": "user@example.com",
-  "role": "user"
-}
-```
-
----
-
-## Decision Factors
-
-**Choose Token-based (Stateless) when**:
-- Building microservices or distributed systems
-- Need horizontal scaling without shared state
-- API-first architecture
-- Mobile apps or SPAs
-- Cross-domain authentication (CORS)
-
-**Choose Session-based (Stateful) when**:
-- Traditional web applications
-- Need instant session revocation
-- Simpler security model
-- Smaller scale (single server or load balancer with sticky sessions)
-
----
-
-## Testing Patterns
-
-**Unit Tests**:
-- Test password hashing and verification
-- Test token generation and validation
-- Test token expiration
-- Test duplicate email registration
-- Test wrong password handling
-
-**Integration Tests**:
-- Test full registration → login flow
-- Test protected endpoint access
-- Test token refresh flow
-- Test logout and session invalidation
-
-**Security Tests**:
-- Test brute force protection
-- Test SQL injection prevention
-- Test timing attack resistance
-- Test password strength enforcement
+- Replaced Supabase Auth as part of migration to self-hosted RDS
+- `JWT_EXPIRATION_HOURS = 168` (7 days) — long-lived tokens, no refresh mechanism
+- Registration disabled in UI (`mode: AuthMode = 'login'` hardcoded) — users created by admin only
+- Token stored in `localStorage` (not httpOnly cookie) — tradeoff for SPA simplicity
+- `JWT_SECRET` loaded from environment via Pydantic `Settings`

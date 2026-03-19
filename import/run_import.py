@@ -53,19 +53,22 @@ def main() -> None:
     print("Import complete.")
     print()
     print("Nodes:")
-    for label in ("Project", "Feature", "Technology", "Language", "Snippet", "BusinessGoal", "Person"):
+    for label in ("Project", "Feature", "Technology", "Language", "Snippet", "Detail", "BusinessGoal", "Person"):
         count = counts.get(label, 0)
-        print(f"  {label:<14} {count}")
+        if count:
+            print(f"  {label:<14} {count}")
 
     print()
     print("Edges:")
-    for rel in ("HAS", "USES", "KNOWS"):
+    for rel in ("HAS", "USES", "KNOWS", "ABOUT"):
         count = counts.get(rel, 0)
         if count:
             print(f"  {rel:<14} {count}")
 
-    total_nodes = sum(counts.get(l, 0) for l in ("Project", "Feature", "Technology", "Language", "Snippet", "BusinessGoal", "Person"))
-    total_edges = sum(counts.get(r, 0) for r in ("HAS", "USES", "KNOWS"))
+    node_labels = ("Project", "Feature", "Technology", "Language", "Snippet", "Detail", "BusinessGoal", "Person")
+    edge_labels = ("HAS", "USES", "KNOWS", "ABOUT")
+    total_nodes = sum(counts.get(l, 0) for l in node_labels)
+    total_edges = sum(counts.get(r, 0) for r in edge_labels)
     print()
     print(f"Total nodes: {total_nodes}  |  Total edges: {total_edges}")
 

@@ -1,6 +1,7 @@
 # FalkorDB graph schema - node label constants and graph node dataclasses.
 #
-# SOURCE OF TRUTH: docs/schema.md
+# SOURCE OF TRUTH for the graph schema. All other files (CLAUDE.md, tools.py
+# docstrings, tests) must match this file.
 #
 # This file defines:
 #   - NodeLabel: string constants for FalkorDB node labels
@@ -8,14 +9,9 @@
 #   - *Node dataclasses: property shapes for each node type
 #   - INDEXES: list of (label, property) pairs to create indexes for
 #
-# Every property name and type here must match docs/schema.md exactly.
-# When schema.md changes, update this file in the same commit.
-#
-# FEATURE ID COLLISION RULE (docs/schema.md section 2):
+# FEATURE ID COLLISION RULE:
 #   features/admin-panel.md           -> FeatureNode(id="admin-panel",           type="backend")
 #   features/ui/admin-panel.md        -> FeatureNode(id="admin-panel-ui",        type="ui")
-#   features/data-visualization.md    -> FeatureNode(id="data-visualization",    type="backend")
-#   features/ui/data-visualization.md -> FeatureNode(id="data-visualization-ui", type="ui")
 #   Rule: if a ui stem collides with a backend stem, suffix the ui id with "-ui".
 
 from dataclasses import dataclass, field
@@ -33,6 +29,7 @@ class NodeLabel:
     SNIPPET       = "Snippet"
     BUSINESS_GOAL = "BusinessGoal"
     PERSON        = "Person"
+    DETAIL        = "Detail"
 
 
 # ---------------------------------------------------------------------------
@@ -43,6 +40,7 @@ class RelType:
     HAS   = "HAS"
     USES  = "USES"   # Feature/Project -> Technology
     KNOWS = "KNOWS"  # Person -> Technology
+    ABOUT = "ABOUT"  # Detail -> Technology/Feature
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +55,7 @@ INDEXES: list[tuple[str, str]] = [
     (NodeLabel.SNIPPET,       "id"),
     (NodeLabel.BUSINESS_GOAL, "id"),
     (NodeLabel.PERSON,        "id"),
+    (NodeLabel.DETAIL,        "id"),
 ]
 
 
@@ -128,3 +127,12 @@ class PersonNode:
     name: str
     role: str
     team: str
+
+
+@dataclass
+class DetailNode:
+    id: str               # "<entity_id>--<project_id>"
+    entity_type: str      # "Technology" | "Feature"
+    entity_id: str        # e.g. "fastapi"
+    project_id: str       # e.g. "db-chat-nl-master"
+    content: str

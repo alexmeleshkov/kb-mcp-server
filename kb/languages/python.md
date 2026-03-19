@@ -1,334 +1,177 @@
 # Python
 
-**Version**: 3.8+
-**Website**: https://www.python.org/
-**Documentation**: https://docs.python.org/3/
+**Version**: 3.11+
+**Ecosystem**: pip / requirements.txt
+**Typing**: gradual (type hints used throughout)
 
 ---
 
 ## Overview
 
-Python is a high-level, interpreted programming language known for its simplicity and readability. Widely used for web development, data science, automation, and scripting.
+Python is the backend language for [[db-chat-nl-master]]. All server-side logic — FastAPI routing, LLM integration, multi-database abstraction, authentication, and background tasks — is written in Python 3.11+.
 
 ---
 
-## Key Features
+## Characteristics
 
-**Readable Syntax**: English-like syntax, minimal punctuation
-**Dynamic Typing**: No type declarations required (optional with type hints)
-**Rich Standard Library**: Batteries included for common tasks
-**Package Ecosystem**: PyPI with 400k+ packages
-**Multi-paradigm**: Object-oriented, functional, procedural
-**Cross-platform**: Windows, macOS, Linux
+**Paradigms**:
+- Object-oriented (service classes, ABC-based database hierarchy)
+- Functional (generator functions for SSE streaming)
+- Procedural (utility functions, schema serializers)
 
----
+**Strengths**:
+- Rapid integration with AI/ML SDKs (Anthropic, etc.)
+- Async I/O with asyncio and FastAPI
+- Rich ecosystem for database drivers (psycopg2, duckdb, python-tds)
 
-## Common Use Cases
+**Weaknesses**:
+- GIL limits true multi-threading (mitigated with ThreadPoolExecutor for SQL execution)
+- Dynamic typing requires discipline for large codebases
 
-- **Web Development**: Django, Flask, FastAPI
-- **Data Science**: pandas, NumPy, scikit-learn
-- **Machine Learning**: TensorFlow, PyTorch
-- **Automation**: Scripts, task automation
-- **APIs**: REST, GraphQL backends
-- **DevOps**: Ansible, infrastructure scripts
-
----
-
-## Installation
-
-**Ubuntu/Debian**:
-```bash
-sudo apt update
-sudo apt install python3 python3-pip
-```
-
-**macOS (Homebrew)**:
-```bash
-brew install python3
-```
-
-**Windows**:
-- Download from python.org
-- Or use Windows Store
-
-**Verify**:
-```bash
-python3 --version
-pip3 --version
-```
+**Learning Curve**: medium
+**Community Size**: very-large
+**Job Market**: excellent
 
 ---
 
-## Virtual Environments
+## Conventions & Style
 
-**venv (built-in)**:
-```bash
-python3 -m venv venv
-source venv/bin/activate  # macOS/Linux
-venv\Scripts\activate     # Windows
+### Naming Conventions
 
-pip install package-name
-pip freeze > requirements.txt
-```
-
-**Install from requirements**:
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## Naming Conventions
-
-**Variables and Functions**: `snake_case`
-```python
-user_name = "Alice"
-def calculate_total(items):
-    pass
-```
-
-**Classes**: `PascalCase`
-```python
-class UserProfile:
-    pass
-```
-
-**Constants**: `UPPER_SNAKE_CASE`
-```python
-MAX_CONNECTIONS = 100
-DATABASE_URL = "postgresql://..."
-```
-
-**Private**: Prefix with `_`
-```python
-def _internal_helper():
-    pass
-
-class MyClass:
-    def __init__(self):
-        self._private_var = 42
-```
-
----
-
-## Type Hints (Python 3.5+)
+Service classes use PascalCase; module-level singletons use `snake_case` with a leading underscore for the private instance and a public getter function:
 
 ```python
-def greet(name: str) -> str:
-    return f"Hello, {name}"
+_auth_service: Optional[AuthService] = None
 
-def process_items(items: list[int]) -> int:
-    return sum(items)
-
-from typing import Optional, Dict, List
-
-def find_user(user_id: int) -> Optional[Dict[str, str]]:
-    return {"name": "Alice", "email": "alice@example.com"}
+def get_auth_service(db_pool=None) -> Optional[AuthService]: ...
+def init_auth_service(db_pool) -> AuthService: ...
 ```
+
+Enum values use SCREAMING_SNAKE_CASE (`TaskStatus.PENDING`, `MessageRole.USER`).
+
+### Code Style
+
+- All modules start with a docstring describing purpose
+- Type annotations on all function signatures
+- `Optional[T]` used for nullable returns; no bare `None` type hints
+- `@dataclass` for pure data containers (`Task`, `ColumnInfo`, `TableInfo`, `DatabaseSchema`)
+- `BaseModel` (Pydantic) for API request/response schemas
+
+### Best Practices
+
+- Settings loaded via `pydantic_settings.BaseSettings` with `@lru_cache` on the factory function (`get_settings()`)
+- `@asynccontextmanager` lifespan pattern for FastAPI startup/shutdown (replaces deprecated `on_event`)
+- Connection pool acquired with `getconn()`/`putconn()` in `try/finally` blocks — never leaked
+- `ThreadPoolExecutor` used for blocking SQL calls within async SSE generators to avoid blocking the event loop
+
+---
+
+## Package Management
+
+**Primary Tool**: pip with `requirements.txt`
+
+```bash
+pip install -r backend/requirements.txt
+```
+
+Pin ranges used (e.g., `fastapi>=0.109.0`) rather than exact versions.
+
+**Key packages** (from `backend/requirements.txt`):
+- `fastapi>=0.109.0` — web framework
+- `uvicorn[standard]>=0.27.0` — ASGI server
+- `pydantic[email]>=2.5.0` + `pydantic-settings>=2.1.0` — validation and config
+- `duckdb>=1.0.0` — local/default database mode
+- `anthropic>=0.40.0` — Claude API client
+- `psycopg2-binary>=2.9.0` — RDS PostgreSQL connection pool
+- `PyJWT>=2.8.0` + `bcrypt>=4.1.0` — authentication
+- `python-tds>=1.15.0` — Azure SQL Server
+- `boto3>=1.34.0` — S3 file loading
+- `pytest>=7.4.0` + `pytest-asyncio>=0.23.0` + `httpx>=0.26.0` — testing
+
+---
+
+## Common Patterns
+
+### Abstract Base Class for Database Abstraction
+
+`backend/app/services/database_base.py` defines `BaseDatabaseService(ABC)` with abstract methods `test_connection`, `get_schema`, `execute_query`, `get_loaded_tables`, `get_sample_data`, and `get_all_samples_for_prompt`. Concrete implementations: `DatabaseService` (DuckDB), `AzureSQLDatabaseService`, `PostgresDatabaseService`. Selected at startup in `main.py` via `settings.db_mode`.
+
+### Generator-Based SSE Streaming
+
+LLM responses in `backend/app/services/llm.py` are yielded as a Python generator that the FastAPI route wraps in `StreamingResponse`. Each `yield` emits a `data: {...}\n\n` SSE frame with a typed `type` field (`thinking_start`, `thinking`, `text`, `tool_start`, `tool_result`, `heartbeat`, `done`).
+
+### ThreadPoolExecutor + Heartbeat for Long SQL
+
+`llm.py` uses a module-level `ThreadPoolExecutor(max_workers=2)` to run blocking SQL via `executor.submit(db_service.execute_query, sql)`. A 15-second heartbeat (`yield 'data: {"type":"heartbeat"}\n\n'`) fires in the generator loop to prevent Heroku's 55-second response timeout from triggering. `HEARTBEAT_INTERVAL = 15` is defined at module level.
+
+### Singleton with Double-Checked Locking
+
+`TaskManager` in `backend/app/services/tasks.py` uses `__new__` with `threading.Lock()` and a double-checked lock pattern to ensure a single `_tasks: dict[UUID, Task]` is shared across requests. Cleanup interval: 3600s; max task age: 86400s.
+
+### psycopg2 Connection Pool Pattern
+
+`AppDataService` and `AuthService` both accept a pool object at `__init__` and call `pool.getconn()` / `pool.putconn(conn)` in `_get_connection()` / `_put_connection()` helpers, wrapped in `try/finally` to guarantee pool return even on exception. Pool configured in `main.py` lifespan: `ThreadedConnectionPool(minconn=1, maxconn=5, ...)`.
+
+### Pydantic Settings with lru_cache
+
+```python
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+```
+
+`Settings` inherits `BaseSettings`, reads from `.env` via `env_file = ".env"`. Fields use `Field(...)` for required values (e.g., `anthropic_api_key`) and `Field(default=...)` for optional ones. `case_sensitive = False`.
+
+---
+
+## Testing
+
+**Recommended Framework**: pytest + pytest-asyncio
+
+`backend/tests/test_api.py` uses FastAPI's `TestClient` for integration tests. `backend/scripts/test_chat.py` uses `httpx` to run smoke tests against the live streaming endpoint, consuming SSE frames line-by-line.
+
+---
+
+## Performance Tips
+
+1. **Lazy schema loading**: Database schema is not loaded at startup (`_loaded_tables` starts empty). It is fetched on the first query request to avoid slow S3 scans during Heroku cold start — noted in `main.py` lifespan comments.
+
+2. **In-memory DuckDB mode**: `duckdb_in_memory=True` in config avoids file lock contention on Heroku ephemeral filesystem. Default is `False` (file-based).
+
+3. **Row serialization**: `serialize_value()` in `llm.py` converts `datetime`, `date`, `Decimal`, and `bytes` to JSON-safe types before streaming results — avoids `json.dumps` failures mid-stream.
 
 ---
 
 ## Common Libraries by Domain
 
 **Web Frameworks**:
-- FastAPI - Modern, async, auto documentation
-- Flask - Lightweight, flexible
-- Django - Full-featured, batteries included
+- `fastapi` — main API framework with dependency injection, `StreamingResponse`, `StaticFiles`
+- `uvicorn` — ASGI server (production: uvicorn managed by Heroku `Procfile`)
 
 **Databases**:
-- SQLAlchemy - ORM for SQL databases
-- psycopg2 - PostgreSQL driver
-- pymongo - MongoDB driver
+- `psycopg2-binary` — raw PostgreSQL driver (no ORM); used for RDS app data and optional PG data mode
+- `duckdb` — embedded analytical DB for JSON/Parquet files
+- `python-tds` (pytds) — Azure SQL Server with SOCKS5 proxy via QuotaGuard
+- `boto3` — S3 file listing and download
 
-**HTTP Clients**:
-- requests - Simple HTTP library
-- httpx - Async HTTP client
-- aiohttp - Async HTTP server/client
+**AI/ML**:
+- `anthropic` — Claude API with tool use, extended thinking, streaming (`anthropic>=0.40.0`)
 
-**Testing**:
-- pytest - Testing framework
-- unittest - Built-in testing
-- mock - Mocking library
+**Auth / Security**:
+- `PyJWT` — HS256 token generation and verification
+- `bcrypt` — password hashing in `AuthService.hash_password()` / `verify_password()`
 
-**Data Science**:
-- pandas - Data manipulation
-- NumPy - Numerical computing
-- matplotlib - Plotting
-
-**Async**:
-- asyncio - Built-in async framework
-- aiofiles - Async file I/O
-- aiohttp - Async web framework
-
----
-
-## Code Style
-
-**PEP 8** (official style guide):
-- 4 spaces for indentation (not tabs)
-- Max line length: 79 characters
-- 2 blank lines between top-level functions/classes
-- 1 blank line between methods
-
-**Imports**:
-```python
-# Standard library
-import os
-import sys
-
-# Third-party
-import requests
-from fastapi import FastAPI
-
-# Local
-from .models import User
-from .services import auth
-```
-
-**Docstrings**:
-```python
-def calculate_total(items: list[float]) -> float:
-    """
-    Calculate the total sum of items.
-
-    Args:
-        items: List of numbers to sum
-
-    Returns:
-        Total sum of all items
-    """
-    return sum(items)
-```
-
----
-
-## Best Practices
-
-**DO**:
-- Use virtual environments (venv)
-- Follow PEP 8 style guide
-- Write docstrings for functions/classes
-- Use type hints in Python 3.8+
-- Use f-strings for string formatting
-- Handle exceptions explicitly
-
-**DON'T**:
-- Don't use `import *`
-- Don't use mutable default arguments
-- Don't use bare `except:` (catch specific exceptions)
-- Don't mix tabs and spaces
-- Don't ignore PEP 8 warnings
-
----
-
-## Common Patterns
-
-### Context Managers
-```python
-with open('file.txt', 'r') as f:
-    content = f.read()
-
-# Custom context manager
-from contextlib import contextmanager
-
-@contextmanager
-def database_connection():
-    conn = connect_db()
-    try:
-        yield conn
-    finally:
-        conn.close()
-```
-
-### List Comprehensions
-```python
-# Instead of
-squares = []
-for x in range(10):
-    squares.append(x ** 2)
-
-# Use
-squares = [x ** 2 for x in range(10)]
-
-# With condition
-evens = [x for x in range(10) if x % 2 == 0]
-```
-
-### Decorators
-```python
-def timing_decorator(func):
-    def wrapper(*args, **kwargs):
-        start = time.time()
-        result = func(*args, **kwargs)
-        print(f"Took {time.time() - start:.2f}s")
-        return result
-    return wrapper
-
-@timing_decorator
-def slow_function():
-    time.sleep(1)
-```
-
----
-
-## Async/Await
-
-```python
-import asyncio
-
-async def fetch_data(url: str) -> dict:
-    async with httpx.AsyncClient() as client:
-        response = await client.get(url)
-        return response.json()
-
-async def main():
-    result = await fetch_data("https://api.example.com")
-    print(result)
-
-asyncio.run(main())
-```
-
----
-
-## Package Management
-
-**pip**:
-```bash
-pip install package-name
-pip install package-name==1.2.3
-pip install -r requirements.txt
-pip freeze > requirements.txt
-```
-
-**poetry** (modern alternative):
-```bash
-poetry init
-poetry add fastapi
-poetry install
-poetry run python main.py
-```
-
----
-
-## Tools
-
-**Linting**:
-- pylint - Comprehensive linter
-- flake8 - Style guide enforcement
-- black - Opinionated formatter
-
-**Type Checking**:
-- mypy - Static type checker
-- pyright - Microsoft's type checker
+**Config / Validation**:
+- `pydantic` + `pydantic-settings` — `Settings` class, request/response schemas (`ChatMessage`, `QueryResult`, `ChatRequest`, etc.)
 
 **Testing**:
-- pytest - Testing framework
-- coverage - Code coverage
+- `pytest` + `pytest-asyncio` — unit/integration tests
+- `httpx` — HTTP client for smoke tests against SSE endpoints
 
 ---
 
 ## Related
 
-**Used in projects**: [[db-chat-nl-master]]
-**Code snippets**: See `languages/python/snippets/`
-**Technologies often used with**: [[fastapi]], [[postgresql]], [[sqlalchemy]]
+**Technologies in this language**: [[fastapi]], [[anthropic-claude]], [[postgresql]], [[duckdb]], [[jwt]], [[bcrypt]], [[psycopg2]], [[pydantic]]
+**Projects using this**: [[db-chat-nl-master]]
+**Code snippets**: See `snippets/python/`

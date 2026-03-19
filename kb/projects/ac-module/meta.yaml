@@ -1,0 +1,67 @@
+# KB Project Metadata
+# Used by: graph importer (uses: → USES edges, has: → HAS edges)
+
+# ============================================================================
+# IDENTIFICATION
+# ============================================================================
+
+id: ac-module
+# Unique identifier (lowercase, hyphens only)
+
+name: Accounts Module (ac-module)
+# Human-readable name
+
+description: React + MobX micro-frontend (Module Federation remote) providing all account-related pages — login, multi-flow sign-up, password reset, onboarding, plan selection, and Stripe subscription purchase.
+# Brief summary, max 200 chars
+
+status: stable
+# Options: draft | stable | deprecated
+
+# ============================================================================
+# TECHNOLOGY STACK
+# ============================================================================
+
+# ALL technologies detected in the project — from manifest.frameworks and source reading
+uses:
+  - react
+  - mobx
+  - vite
+  - stripe
+  - react-router-dom
+  - react-google-recaptcha
+  - aws-s3
+  - aws-cloudfront
+  - vite-plugin-federation
+  - sentry
+
+# ============================================================================
+# RELATIONSHIPS
+# ============================================================================
+
+# ALL features (backend + UI) and languages
+has:
+  - user-login
+  - user-registration
+  - password-reset
+  - invite-based-signup
+  - stripe-user-signup
+  - onboarding-flow
+  - subscription-purchase
+  - plan-selection
+  - analytics-tracking
+  - module-federation
+  - stepper-navigation
+  - sign-up-flow-ui
+  - onboarding-ui
+  - login-page-ui
+  - plans-page-ui
+  - payment-form-ui
+  - public-layout
+  - javascript
+
+# ============================================================================
+# ARCHITECTURE
+# ============================================================================
+
+architecture_pattern: modular_monolith
+# Options: layered | microservices | mvc | modular_monolith | event_driven | hexagonal

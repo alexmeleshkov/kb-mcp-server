@@ -1,0 +1,134 @@
+{
+  "project_id": "db-chat-nl-master",
+  "validation_run": "post-rerun",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "worklist_audit",
+      "entity_id": "query-intelligence",
+      "detail": "Entity created in rerun (entity-writer-rerun.json). 1 of 3 assigned files pending: backend/app/services/chat.py. output_lines=124 (adequate). Not flagged for additional rerun — coverage sufficient given the other 2 files (query_intelligence.py, learning_store.py) cover the core implementation."
+    },
+    {
+      "check": "worklist_audit",
+      "entity_id": "schema-introspection",
+      "detail": "Rerun worklist shows 1 pending: backend/app/api/routes.py. Core implementation files (database.py, database_azure.py, database_pg.py) are now all 'read'. output_lines=133 (up from 90). File content confirms full multi-backend implementation is documented. Acceptable."
+    },
+    {
+      "check": "worklist_audit",
+      "entity_id": "database-abstraction",
+      "detail": "Rerun worklist shows 1 pending: backend/app/main.py. All four service files read. output_lines=113 (up from 90). File content confirms full ABC pattern, startup selection, and all three concrete implementations are documented. Acceptable."
+    },
+    {
+      "check": "worklist_audit",
+      "entity_id": "azure-sql",
+      "detail": "Created in rerun. output_lines=64. All 3 assigned files read. Content is entirely project-specific (no generic Azure SQL overview beyond project context), which is expected for a rarely reused specialized technology."
+    },
+    {
+      "check": "worklist_audit",
+      "entity_id": "boto3",
+      "detail": "Created in rerun. output_lines=58. Both assigned files read. Minimal generic overview — expected, as boto3 is used only for S3 listing in this project."
+    },
+    {
+      "check": "worklist_audit",
+      "entity_id": "nginx",
+      "detail": "Created in rerun. output_lines=48. All 3 assigned files read. Content is adequate for a configuration-only technology with project-specific nginx.conf."
+    },
+    {
+      "check": "classification_consistency",
+      "detail": "meta.yaml has: lists task-polling and database-abstraction but scan.json features does not include them — these were added by entity-writers beyond the scan manifest. No KB file conflict; files exist and are internally consistent. Impact: these features will be imported as HAS edges from the project without a corresponding scan.json entry. Acceptable gap — scan.json is not the importer's source of truth; meta.yaml is."
+    },
+    {
+      "check": "classification_consistency",
+      "detail": "scan.json ui_features includes data-visualization but meta.yaml has: lists it as data-visualization (no ui/ prefix). kb/features/data-visualization.md exists as a backend feature file. kb/features/ui/data-visualization-ui.md exists as a separate UI feature. The ID data-visualization in scan.json ui_features does not map to a kb/features/ui/ path. This is a scan.json inconsistency only — the actual KB files are correctly structured."
+    },
+    {
+      "check": "technology_coverage",
+      "detail": "manifest frameworks includes pytest but meta.yaml uses: does not list pytest. This is an acceptable gap — pytest is a dev-only testing tool that was correctly documented as kb/technologies/pytest.md and referenced from the project via entity-writer, but was not added to uses: in meta.yaml. Pytest appears as a known technology but without a formal USES edge from the project."
+    },
+    {
+      "check": "unassigned_files",
+      "detail": "frontend/src/components/AdminConversationViewer.tsx was unassigned from original checklist. The rerun entity-writer-rerun.json shows admin-panel-ui was processed using this file (files read includes AdminConversationViewer.tsx). The component is now documented in kb/features/ui/admin-panel-ui.md. Warning resolved."
+    }
+  ],
+  "flagged_for_rerun": [],
+  "summary": {
+    "total_errors": 0,
+    "total_warnings": 10,
+    "entity_files_present": "40/40",
+    "technologies_present": "23/16 (meta.yaml uses: 16 all present; 7 additional: pytds, psycopg2, react-hooks, react, pydantic, sqlalchemy, sse)",
+    "features_present": "12/8 (scan.json features: 8 all present; 4 additional: task-polling, database-abstraction, query-intelligence, query-validation)",
+    "ui_features_present": "6/6 (scan.json ui_features: 6 all present)",
+    "languages_present": "3/3",
+    "snippets_present": "11 python + typescript snippets all created",
+    "architecture_sections": "all 8 template sections present and substantive",
+    "feature_uses_line": "all 12 backend feature files have **uses**: in lines 1-5; all 6 UI feature files have **uses**: in lines 1-5 (or equivalent)",
+    "cross_references": "all [[id]] wiki-links resolve — 0 broken references (azure-sql.md, boto3.md, nginx.md all created in rerun)",
+    "technology_coverage": "pytest in manifest but not in meta.yaml uses: (acceptable — dev dependency)",
+    "entity_file_reads_tech": "rerun entity-writer-rerun.json shows azure-sql/boto3/nginx/httpx/pytest/docker all with status=done and files_read",
+    "entity_file_reads_feature": "schema-introspection/query-validation/database-abstraction/query-intelligence/query-history/admin-panel-ui all updated or created in rerun with adequate coverage",
+    "snippet_batches": "9/9",
+    "pattern_miner_batches": "9/9"
+  },
+  "critical_entity_coverage": {
+    "schema-introspection": {
+      "output_lines": 133,
+      "files_read": ["database.py", "database_azure.py", "database_pg.py", "database_base.py", "models/database.py"],
+      "status": "SUBSTANTIALLY DOCUMENTED — covers DuckDB/Azure SQL/PostgreSQL introspection methods, data models, schema API endpoints, and LLM prompt injection"
+    },
+    "query-validation": {
+      "output_lines": 109,
+      "files_read": ["database_base.py", "database.py", "database_azure.py", "query_intelligence.py"],
+      "status": "SUBSTANTIALLY DOCUMENTED — covers BaseDatabaseService.validate_query(), QueryValidator, Azure dialect conversion, and error handling"
+    },
+    "database-abstraction": {
+      "output_lines": 113,
+      "files_read": ["database_base.py", "database.py", "database_azure.py", "database_pg.py", "main.py", "config.py"],
+      "status": "SUBSTANTIALLY DOCUMENTED — covers ABC interface, all 3 concrete implementations, startup selection pattern, and PostgreSQL note about non-ABC implementation"
+    },
+    "azure-sql": {
+      "output_lines": 64,
+      "files_read": ["database_azure.py", "config.py", "database_base.py"],
+      "status": "SUBSTANTIALLY DOCUMENTED — covers connection setup, SOCKS5 proxy, schema introspection, dialect conversion, error handling, config variables"
+    },
+    "boto3": {
+      "output_lines": 58,
+      "files_read": ["database.py", "config.py"],
+      "status": "ADEQUATELY DOCUMENTED — covers S3 file discovery, lazy import, DuckDB integration, conditional activation"
+    },
+    "nginx": {
+      "output_lines": 48,
+      "files_read": ["nginx.conf", "frontend/Dockerfile", "docker-compose.yml"],
+      "status": "ADEQUATELY DOCUMENTED — covers multi-stage build, nginx.conf SPA config, gzip, proxy_pass, static caching"
+    },
+    "httpx": {
+      "output_lines": 56,
+      "files_read": ["backend/scripts/test_chat.py"],
+      "status": "ADEQUATELY DOCUMENTED — rerun improved from 22 lines; covers SSE stream consumption pattern, test coverage, health check"
+    },
+    "pytest": {
+      "output_lines": 51,
+      "files_read": ["backend/tests/test_api.py"],
+      "status": "ADEQUATELY DOCUMENTED — rerun improved from 24 lines; covers TestClient fixture, all test classes and coverage, assertion style"
+    },
+    "docker": {
+      "output_lines": 49,
+      "files_read": ["backend/Dockerfile", "frontend/Dockerfile", "docker-compose.yml"],
+      "status": "ADEQUATELY DOCUMENTED — rerun improved from 22 lines; covers both Dockerfiles, docker-compose services, network config"
+    },
+    "query-intelligence": {
+      "output_lines": 124,
+      "files_read": ["query_intelligence.py", "learning_store.py"],
+      "status": "SUBSTANTIALLY DOCUMENTED — covers QueryCache LRU, FewShotStore scoring, LearningStore persistence, SchemaAnalyzer, QueryValidator"
+    },
+    "query-history": {
+      "output_lines": 85,
+      "files_read": ["useQueryHistory.ts", "SidebarTabs.tsx"],
+      "status": "ADEQUATELY DOCUMENTED — covers localStorage persistence, dedup, addToHistory, QueryHistoryItem type, integration with useChat"
+    },
+    "admin-panel-ui": {
+      "output_lines": 134,
+      "files_read": ["SidebarTabs.tsx", "AdminConversationViewer.tsx", "admin_routes.py", "api.ts"],
+      "status": "SUBSTANTIALLY DOCUMENTED — covers AdminPanel sub-component, AdminConversationViewer, backend routes, user flows"
+    }
+  }
+}

@@ -1,0 +1,373 @@
+{
+  "agent": "kb-entity-writer",
+  "entity_types": ["feature", "ui-feature"],
+  "project_id": "ac-module",
+  "worklist": {
+    "user-login": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/LoginPage/index.jsx": "read",
+        "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx": "read",
+        "src/Hooks/useEternalAuth.jsx": "read",
+        "src/helpers/isUserAuthorized.js": "read"
+      },
+      "output_file": "kb/features/user-login.md",
+      "output_lines": 97
+    },
+    "user-registration": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/SignUpFlowsPage/index.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Free/FreeUserFlowWrapper.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Free/FreeUserSubflow.jsx": "read",
+        "src/Hooks/useCommonUserSignUpForm.jsx": "read",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.jsx": "read"
+      },
+      "output_file": "kb/features/user-registration.md",
+      "output_lines": 120
+    },
+    "password-reset": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.jsx": "read",
+        "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.jsx": "read"
+      },
+      "output_file": "kb/features/password-reset.md",
+      "output_lines": 89
+    },
+    "invite-based-signup": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/SignUpFlowsPage/flows/Invited/InvitedUserFlowWrapper.jsx": "read",
+        "src/Hooks/useGetInvite.jsx": "read"
+      },
+      "output_file": "kb/features/invite-based-signup.md",
+      "output_lines": 87
+    },
+    "stripe-user-signup": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/SignUpFlowsPage/flows/Stripe/StripeFlowWrapper.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Stripe/Screens/StripeInfo.jsx": "read"
+      },
+      "output_file": "kb/features/stripe-user-signup.md",
+      "output_lines": 80
+    },
+    "onboarding-flow": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx": "read",
+        "src/Hooks/useDefaultLogoSetup.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.jsx": "read"
+      },
+      "output_file": "kb/features/onboarding-flow.md",
+      "output_lines": 118
+    },
+    "subscription-purchase": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx": "read",
+        "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx": "read"
+      },
+      "output_file": "kb/features/subscription-purchase.md",
+      "output_lines": 115
+    },
+    "plan-selection": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/global_components/ListOfPlans/ListOfPlans.jsx": "read",
+        "src/global_components/PlanDescription/PlanDescription.jsx": "read",
+        "src/Hooks/usePlansDetails.jsx": "read",
+        "src/pages/PlansPage/components/PlansPageContent/PlansPageContent.jsx": "read"
+      },
+      "output_file": "kb/features/plan-selection.md",
+      "output_lines": 106
+    },
+    "analytics-tracking": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/Hooks/useTrackSignUpEvents.jsx": "read",
+        "src/helpers/trackAnalyticsEvents.js": "read",
+        "src/helpers/extractUTMParams.js": "read"
+      },
+      "output_file": "kb/features/analytics-tracking.md",
+      "output_lines": 91
+    },
+    "module-federation": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "vite.config.js": "read",
+        "src/App.jsx": "read"
+      },
+      "output_file": "kb/features/module-federation.md",
+      "output_lines": 90
+    },
+    "stepper-navigation": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/Hooks/useStepper.jsx": "read",
+        "src/Hooks/useStepperSession.jsx": "read"
+      },
+      "output_file": "kb/features/stepper-navigation.md",
+      "output_lines": 80
+    },
+    "sign-up-flow-ui": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.jsx": "read",
+        "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.jsx": "read",
+        "src/pages/SignUpFlowsPage/components/DonutProgressBar/DonutProgressBar.jsx": "read"
+      },
+      "output_file": "kb/features/ui/sign-up-flow-ui.md",
+      "output_lines": 128
+    },
+    "onboarding-ui": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.jsx": "read",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.jsx": "read"
+      },
+      "output_file": "kb/features/ui/onboarding-ui.md",
+      "output_lines": 129
+    },
+    "login-page-ui": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx": "read",
+        "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.scss": "read"
+      },
+      "output_file": "kb/features/ui/login-page-ui.md",
+      "output_lines": 117
+    },
+    "plans-page-ui": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/global_components/ListOfPlans/ListOfPlans.jsx": "read",
+        "src/global_components/PlanDescription/PlanDescription.jsx": "read"
+      },
+      "output_file": "kb/features/ui/plans-page-ui.md",
+      "output_lines": 118
+    },
+    "payment-form-ui": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx": "read",
+        "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx": "read"
+      },
+      "output_file": "kb/features/ui/payment-form-ui.md",
+      "output_lines": 135
+    },
+    "public-layout": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/global_components/pageLayouts/PublicLayout/PublicLayout.jsx": "read",
+        "src/global_components/Background/Background.jsx": "read",
+        "src/global_components/Header/Header.jsx": "read",
+        "src/global_components/GipperLogo/GipperLogo.jsx": "read"
+      },
+      "output_file": "kb/features/ui/public-layout.md",
+      "output_lines": 110
+    },
+    "natural-language-sql": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/llm.py": "read",
+        "backend/app/services/chat.py": "read",
+        "backend/app/services/ipswich_examples.py": "pending",
+        "backend/app/services/query_intelligence.py": "read",
+        "backend/app/api/routes.py": "read"
+      },
+      "output_file": "kb/features/natural-language-sql.md",
+      "output_lines": 120
+    },
+    "sse-streaming": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/api/routes.py": "read",
+        "backend/app/services/llm.py": "read",
+        "frontend/src/hooks/useChat.ts": "read",
+        "frontend/src/services/api.ts": "pending",
+        "frontend/src/components/ChatContainer.tsx": "read"
+      },
+      "output_file": "kb/features/sse-streaming.md",
+      "output_lines": 130
+    },
+    "authentication": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/auth.py": "read",
+        "backend/app/api/auth_routes.py": "read",
+        "frontend/src/hooks/useAuth.tsx": "pending",
+        "frontend/src/services/api.ts": "pending",
+        "rds_schema.sql": "pending"
+      },
+      "output_file": "kb/features/authentication.md",
+      "output_lines": 140
+    },
+    "conversation-crud": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/api/conversation_routes.py": "read",
+        "backend/app/services/app_data.py": "read",
+        "backend/app/services/conversations.py": "read",
+        "frontend/src/services/api.ts": "pending",
+        "frontend/src/components/SidebarTabs.tsx": "read"
+      },
+      "output_file": "kb/features/conversation-crud.md",
+      "output_lines": 130
+    },
+    "schema-introspection": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/database.py": "pending",
+        "backend/app/services/database_azure.py": "pending",
+        "backend/app/services/database_pg.py": "pending",
+        "backend/app/models/database.py": "pending",
+        "backend/app/api/routes.py": "read"
+      },
+      "output_file": "kb/features/schema-introspection.md",
+      "output_lines": 90
+    },
+    "query-validation": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/database.py": "pending",
+        "backend/app/services/database_azure.py": "pending",
+        "backend/app/services/database_pg.py": "pending",
+        "backend/app/services/query_intelligence.py": "read"
+      },
+      "output_file": "kb/features/query-validation.md",
+      "output_lines": 80
+    },
+    "learning-store": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/learning_store.py": "read",
+        "backend/app/services/query_intelligence.py": "read",
+        "backend/app/services/app_data.py": "read",
+        "backend/app/services/chat.py": "read"
+      },
+      "output_file": "kb/features/learning-store.md",
+      "output_lines": 120
+    },
+    "admin-panel": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/api/admin_routes.py": "read",
+        "backend/app/services/app_data.py": "read",
+        "frontend/src/components/SidebarTabs.tsx": "read",
+        "frontend/src/services/api.ts": "pending"
+      },
+      "output_file": "kb/features/admin-panel.md",
+      "output_lines": 85
+    },
+    "data-visualization": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/components/QueryChart.tsx": "read",
+        "frontend/src/components/ChatMessage.tsx": "read"
+      },
+      "output_file": "kb/features/data-visualization.md",
+      "output_lines": 75
+    },
+    "task-polling": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/tasks.py": "read",
+        "backend/app/api/routes.py": "read",
+        "frontend/src/services/api.ts": "pending"
+      },
+      "output_file": "kb/features/task-polling.md",
+      "output_lines": 70
+    },
+    "database-abstraction": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/services/database_base.py": "read",
+        "backend/app/services/database.py": "pending",
+        "backend/app/services/database_azure.py": "pending",
+        "backend/app/services/database_pg.py": "pending",
+        "backend/app/main.py": "pending",
+        "backend/app/core/config.py": "pending"
+      },
+      "output_file": "kb/features/database-abstraction.md",
+      "output_lines": 90
+    },
+    "chat-interface": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/components/ChatContainer.tsx": "read",
+        "frontend/src/components/ChatInput.tsx": "pending",
+        "frontend/src/components/ChatMessage.tsx": "read",
+        "frontend/src/hooks/useChat.ts": "read",
+        "frontend/src/styles/index.css": "pending"
+      },
+      "output_file": "kb/features/ui/chat-interface.md",
+      "output_lines": 155
+    },
+    "authentication-page": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/components/AuthPage.tsx": "read",
+        "frontend/src/hooks/useAuth.tsx": "pending",
+        "frontend/src/styles/index.css": "pending"
+      },
+      "output_file": "kb/features/ui/authentication-page.md",
+      "output_lines": 100
+    },
+    "sidebar-navigation": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/components/SidebarTabs.tsx": "read",
+        "frontend/src/App.tsx": "pending",
+        "frontend/src/styles/index.css": "pending"
+      },
+      "output_file": "kb/features/ui/sidebar-navigation.md",
+      "output_lines": 115
+    },
+    "data-visualization-ui": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/components/QueryChart.tsx": "read",
+        "frontend/src/components/ChatMessage.tsx": "read",
+        "frontend/src/components/DataViewer.tsx": "pending",
+        "frontend/src/styles/index.css": "pending"
+      },
+      "output_file": "kb/features/ui/data-visualization-ui.md",
+      "output_lines": 140
+    }
+  }
+}

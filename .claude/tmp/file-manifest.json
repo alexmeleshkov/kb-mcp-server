@@ -1,0 +1,432 @@
+{
+  "project_root": "C:/work/kb-mcp-server/docs/to scan/ac-module",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [
+    "mobx",
+    "react",
+    "stripe",
+    "vite"
+  ],
+  "files_by_tier": {
+    "tier1": [
+      "dev.js",
+      "index.html",
+      "src/App.jsx",
+      "src/Routs.jsx",
+      "src/main.jsx",
+      "src/global_components/AuthoriseCustomInput/AuthoriseCustomInput.jsx",
+      "src/global_components/AuthoriseCustomInput/AuthoriseCustomInput.scss",
+      "src/global_components/Background/Background.jsx",
+      "src/global_components/Background/Background.scss",
+      "src/global_components/BackgroundImage/BackgroundImage.jsx",
+      "src/global_components/DoubleLogoBlock/DoubleLogoBlock.jsx",
+      "src/global_components/DoubleLogoBlock/DoubleLogoBlock.scss",
+      "src/global_components/GipperLogo/GipperLogo.jsx",
+      "src/global_components/GoBackButton/GoBackButton.jsx",
+      "src/global_components/GoBackButton/GoBackButton.scss",
+      "src/global_components/Header/Header.jsx",
+      "src/global_components/Header/Header.scss",
+      "src/global_components/HeaderPlansPage/HeaderPlansPage.jsx",
+      "src/global_components/HeaderPlansPage/HeaderPlansPage.scss",
+      "src/global_components/ListOfPlans/ListOfPlans.jsx",
+      "src/global_components/ListOfPlans/ListOfPlans.scss",
+      "src/global_components/MainContent/MainContent.jsx",
+      "src/global_components/MainContent/MainContent.scss",
+      "src/global_components/pageLayouts/PublicLayout/PublicLayout.jsx",
+      "src/global_components/pageLayouts/PublicLayout/PublicLayout.scss",
+      "src/global_components/PlanDescription/DisplayPlan.jsx",
+      "src/global_components/PlanDescription/PlanDescription.jsx",
+      "src/global_components/PublicPageHeader/PublicPageHeader.jsx",
+      "src/global_components/PublicPageHeader/PublicPageHeader.scss",
+      "src/global_components/SignInPrompt/SignInPrompt.jsx",
+      "src/global_components/SignInPrompt/SignInPrompt.scss",
+      "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx",
+      "src/global_components/SubscriptionsContent/SubscriptionsContent.scss",
+      "src/global_components/UserInfoBlock/UserInfoBlock.jsx",
+      "src/global_components/UserInfoBlock/UserInfoBlock.scss",
+      "src/Hooks/useCaptcha.jsx",
+      "src/Hooks/useCommonUserSignUpForm.jsx",
+      "src/Hooks/useDefaultLogoSetup.jsx",
+      "src/Hooks/useEternalAuth.jsx",
+      "src/Hooks/useExtractColorsSession.jsx",
+      "src/Hooks/useExtractedColors.jsx",
+      "src/Hooks/useGetInvite.jsx",
+      "src/Hooks/useOutputWorkspacePlan.jsx",
+      "src/Hooks/usePagination.jsx",
+      "src/Hooks/usePlansDetails.jsx",
+      "src/Hooks/useRemoveBGSession.jsx",
+      "src/Hooks/useStepper.jsx",
+      "src/Hooks/useStepperSession.jsx",
+      "src/Hooks/useTrackSignUpEvents.jsx",
+      "src/pages/ForgotPasswordPage/index.jsx",
+      "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.jsx",
+      "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.scss",
+      "src/pages/LoginPage/index.jsx",
+      "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx",
+      "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.scss",
+      "src/pages/PlansPage/index.jsx",
+      "src/pages/PlansPage/components/PlansPageContent/PlansPageContent.jsx",
+      "src/pages/ResetPasswordPage/index.jsx",
+      "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.jsx",
+      "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.scss",
+      "src/pages/SignUpFlowsPage/index.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.scss",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.scss",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/InfoWithProgress.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/MoreInfoBlock.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/NameBlock.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/OrganizationBlock.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/RoleBlock.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Info/SubmitButton.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.jsx",
+      "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.scss",
+      "src/pages/SignUpFlowsPage/components/CommonSubflowWrapper/CommonSubflowWrapper.jsx",
+      "src/pages/SignUpFlowsPage/components/DonutProgressBar/DonutProgressBar.jsx",
+      "src/pages/SignUpFlowsPage/components/DonutProgressBar/CalculatedProgressText/CalculatedProgressText.jsx",
+      "src/pages/SignUpFlowsPage/components/DonutProgressBar/CalculatedProgressText/CalculatedProgressText.scss",
+      "src/pages/SignUpFlowsPage/components/DoubleLogoBlock/DoubleLogoBlock.jsx",
+      "src/pages/SignUpFlowsPage/components/InputWithDonutCounter/InputWithDonutCounter.jsx",
+      "src/pages/SignUpFlowsPage/components/InvalidInvite/InvalidInvite.jsx",
+      "src/pages/SignUpFlowsPage/components/InvalidInvite/InvalidInvite.scss",
+      "src/pages/SignUpFlowsPage/components/InviteSubtitle/InviteSubtitle.jsx",
+      "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.jsx",
+      "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.scss",
+      "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.jsx",
+      "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.scss",
+      "src/pages/SignUpFlowsPage/components/SeePlansBtn/SeePlansBtn.jsx",
+      "src/pages/SignUpFlowsPage/components/SeePlansBtn/SeePlansBtn.scss",
+      "src/pages/SignUpFlowsPage/components/SimpleArrow/SimpleArrow.jsx",
+      "src/pages/SignUpFlowsPage/components/SubflowHead/SubflowHead.jsx",
+      "src/pages/SignUpFlowsPage/components/SubflowHead/SubflowHead.scss",
+      "src/pages/SignUpFlowsPage/components/TermsOfUse/TermsOfUse.jsx",
+      "src/pages/SignUpFlowsPage/components/TermsOfUse/TermsOfUse.scss",
+      "src/pages/SignUpFlowsPage/flows/Free/FreeUserFlowWrapper.jsx",
+      "src/pages/SignUpFlowsPage/flows/Free/FreeUserSubflow.jsx",
+      "src/pages/SignUpFlowsPage/flows/Invited/InvitedUserFlowWrapper.jsx",
+      "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedInfo/InvitedInfo.jsx",
+      "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.jsx",
+      "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.scss",
+      "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx",
+      "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.jsx",
+      "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.scss",
+      "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.jsx",
+      "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.scss",
+      "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.jsx",
+      "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.scss",
+      "src/pages/SignUpFlowsPage/flows/Paid/PaidUserFlowWrapper.jsx",
+      "src/pages/SignUpFlowsPage/flows/Paid/PaidUserSubflow.jsx",
+      "src/pages/SignUpFlowsPage/flows/Paid/Screens/Info/PaidInfoScreen.jsx",
+      "src/pages/SignUpFlowsPage/flows/Paid/Screens/Purchase/Purchase.jsx",
+      "src/pages/SignUpFlowsPage/flows/Stripe/StripeFlowWrapper.jsx",
+      "src/pages/SignUpFlowsPage/flows/Stripe/StripeSubflow.jsx",
+      "src/pages/SignUpFlowsPage/flows/Stripe/Screens/StripeInfo.jsx",
+      "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.jsx",
+      "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.scss",
+      "src/pages/SubscriptionsPage/index.jsx",
+      "src/pages/SubscriptionsPage/components/CompletePurchaseModal/CompletePurchaseModal.jsx",
+      "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+      "src/pages/SuccessResetPasswordPage/SuccessResetPassword.scss",
+      "src/pages/SuccessResetPasswordPage/index.jsx",
+      "src/pages/UpgradePage/index.jsx",
+      "src/pages/UpgradePage/components/UpgradePageContent/UpgradePageContent.jsx"
+    ],
+    "tier2": [
+      "src/helpers/b64ToFile.js",
+      "src/helpers/bulkSaveWSColors.js",
+      "src/helpers/checkIsBGRemovable.js",
+      "src/helpers/extractUTMParams.js",
+      "src/helpers/fetchWithoutAuth.js",
+      "src/helpers/fileHelpers.js",
+      "src/helpers/getFileFormat.js",
+      "src/helpers/getFlowInfo.js",
+      "src/helpers/getPlanName.js",
+      "src/helpers/getRedirectProjectUrl.js",
+      "src/helpers/getUrlParam.js",
+      "src/helpers/isNeedRedirectAccounts.js",
+      "src/helpers/isUserAuthorized.js",
+      "src/helpers/trackAnalyticsEvents.js"
+    ],
+    "tier3": [
+      ".eslintrc.cjs",
+      "README.md",
+      "bitbucket-pipelines.yml",
+      "package-lock.json",
+      "package.json",
+      "vite.config.js"
+    ]
+  },
+  "statistics": {
+    "total_files": 142,
+    "tier1_count": 122,
+    "tier2_count": 14,
+    "tier3_count": 6,
+    "skipped": 2
+  },
+  "batches": [
+    {
+      "batch_id": 1,
+      "files": [
+        "dev.js",
+        "index.html",
+        "src/App.jsx",
+        "src/Routs.jsx",
+        "src/main.jsx",
+        "src/global_components/AuthoriseCustomInput/AuthoriseCustomInput.jsx",
+        "src/global_components/AuthoriseCustomInput/AuthoriseCustomInput.scss",
+        "src/global_components/Background/Background.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 2,
+      "files": [
+        "src/global_components/Background/Background.scss",
+        "src/global_components/BackgroundImage/BackgroundImage.jsx",
+        "src/global_components/DoubleLogoBlock/DoubleLogoBlock.jsx",
+        "src/global_components/DoubleLogoBlock/DoubleLogoBlock.scss",
+        "src/global_components/GipperLogo/GipperLogo.jsx",
+        "src/global_components/GoBackButton/GoBackButton.jsx",
+        "src/global_components/GoBackButton/GoBackButton.scss",
+        "src/global_components/Header/Header.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 3,
+      "files": [
+        "src/global_components/Header/Header.scss",
+        "src/global_components/HeaderPlansPage/HeaderPlansPage.jsx",
+        "src/global_components/HeaderPlansPage/HeaderPlansPage.scss",
+        "src/global_components/ListOfPlans/ListOfPlans.jsx",
+        "src/global_components/ListOfPlans/ListOfPlans.scss",
+        "src/global_components/MainContent/MainContent.jsx",
+        "src/global_components/MainContent/MainContent.scss",
+        "src/global_components/pageLayouts/PublicLayout/PublicLayout.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 4,
+      "files": [
+        "src/global_components/pageLayouts/PublicLayout/PublicLayout.scss",
+        "src/global_components/PlanDescription/DisplayPlan.jsx",
+        "src/global_components/PlanDescription/PlanDescription.jsx",
+        "src/global_components/PublicPageHeader/PublicPageHeader.jsx",
+        "src/global_components/PublicPageHeader/PublicPageHeader.scss",
+        "src/global_components/SignInPrompt/SignInPrompt.jsx",
+        "src/global_components/SignInPrompt/SignInPrompt.scss",
+        "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 5,
+      "files": [
+        "src/global_components/SubscriptionsContent/SubscriptionsContent.scss",
+        "src/global_components/UserInfoBlock/UserInfoBlock.jsx",
+        "src/global_components/UserInfoBlock/UserInfoBlock.scss",
+        "src/Hooks/useCaptcha.jsx",
+        "src/Hooks/useCommonUserSignUpForm.jsx",
+        "src/Hooks/useDefaultLogoSetup.jsx",
+        "src/Hooks/useEternalAuth.jsx",
+        "src/Hooks/useExtractColorsSession.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 6,
+      "files": [
+        "src/Hooks/useExtractedColors.jsx",
+        "src/Hooks/useGetInvite.jsx",
+        "src/Hooks/useOutputWorkspacePlan.jsx",
+        "src/Hooks/usePagination.jsx",
+        "src/Hooks/usePlansDetails.jsx",
+        "src/Hooks/useRemoveBGSession.jsx",
+        "src/Hooks/useStepper.jsx",
+        "src/Hooks/useStepperSession.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 7,
+      "files": [
+        "src/Hooks/useTrackSignUpEvents.jsx",
+        "src/pages/ForgotPasswordPage/index.jsx",
+        "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.jsx",
+        "src/pages/ForgotPasswordPage/components/ForgotPasswordContent/ForgotPasswordContent.scss",
+        "src/pages/LoginPage/index.jsx",
+        "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.jsx",
+        "src/pages/LoginPage/components/LoginPageForm/LoginPageForm.scss",
+        "src/pages/PlansPage/index.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 8,
+      "files": [
+        "src/pages/PlansPage/components/PlansPageContent/PlansPageContent.jsx",
+        "src/pages/ResetPasswordPage/index.jsx",
+        "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.jsx",
+        "src/pages/ResetPasswordPage/components/ResetPasswordContent/ResetPasswordContent.scss",
+        "src/pages/SignUpFlowsPage/index.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Email/Email.scss",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 9,
+      "files": [
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/Info.scss",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/InfoWithProgress.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/MoreInfoBlock.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/NameBlock.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/OrganizationBlock.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/RoleBlock.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Info/SubmitButton.jsx",
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 10,
+      "files": [
+        "src/pages/SignUpFlowsPage/components/CommonScreens/Password/Password.scss",
+        "src/pages/SignUpFlowsPage/components/CommonSubflowWrapper/CommonSubflowWrapper.jsx",
+        "src/pages/SignUpFlowsPage/components/DonutProgressBar/DonutProgressBar.jsx",
+        "src/pages/SignUpFlowsPage/components/DonutProgressBar/CalculatedProgressText/CalculatedProgressText.jsx",
+        "src/pages/SignUpFlowsPage/components/DonutProgressBar/CalculatedProgressText/CalculatedProgressText.scss",
+        "src/pages/SignUpFlowsPage/components/DoubleLogoBlock/DoubleLogoBlock.jsx",
+        "src/pages/SignUpFlowsPage/components/InputWithDonutCounter/InputWithDonutCounter.jsx",
+        "src/pages/SignUpFlowsPage/components/InvalidInvite/InvalidInvite.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 11,
+      "files": [
+        "src/pages/SignUpFlowsPage/components/InvalidInvite/InvalidInvite.scss",
+        "src/pages/SignUpFlowsPage/components/InviteSubtitle/InviteSubtitle.jsx",
+        "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.jsx",
+        "src/pages/SignUpFlowsPage/components/PreloaderForContainers/PreloaderForContainers.scss",
+        "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.jsx",
+        "src/pages/SignUpFlowsPage/components/Progressbar/Progressbar.scss",
+        "src/pages/SignUpFlowsPage/components/SeePlansBtn/SeePlansBtn.jsx",
+        "src/pages/SignUpFlowsPage/components/SeePlansBtn/SeePlansBtn.scss"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 12,
+      "files": [
+        "src/pages/SignUpFlowsPage/components/SimpleArrow/SimpleArrow.jsx",
+        "src/pages/SignUpFlowsPage/components/SubflowHead/SubflowHead.jsx",
+        "src/pages/SignUpFlowsPage/components/SubflowHead/SubflowHead.scss",
+        "src/pages/SignUpFlowsPage/components/TermsOfUse/TermsOfUse.jsx",
+        "src/pages/SignUpFlowsPage/components/TermsOfUse/TermsOfUse.scss",
+        "src/pages/SignUpFlowsPage/flows/Free/FreeUserFlowWrapper.jsx",
+        "src/pages/SignUpFlowsPage/flows/Free/FreeUserSubflow.jsx",
+        "src/pages/SignUpFlowsPage/flows/Invited/InvitedUserFlowWrapper.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 13,
+      "files": [
+        "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedInfo/InvitedInfo.jsx",
+        "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.jsx",
+        "src/pages/SignUpFlowsPage/flows/Invited/Screens/InvitedPassword/InvitedPassword.scss",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.jsx",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Colors/Colors.scss",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.jsx",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/Logo/Logo.scss"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 14,
+      "files": [
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.jsx",
+        "src/pages/SignUpFlowsPage/flows/Onboarding/Screens/RemoveBG/RemoveBG.scss",
+        "src/pages/SignUpFlowsPage/flows/Paid/PaidUserFlowWrapper.jsx",
+        "src/pages/SignUpFlowsPage/flows/Paid/PaidUserSubflow.jsx",
+        "src/pages/SignUpFlowsPage/flows/Paid/Screens/Info/PaidInfoScreen.jsx",
+        "src/pages/SignUpFlowsPage/flows/Paid/Screens/Purchase/Purchase.jsx",
+        "src/pages/SignUpFlowsPage/flows/Stripe/StripeFlowWrapper.jsx",
+        "src/pages/SignUpFlowsPage/flows/Stripe/StripeSubflow.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 15,
+      "files": [
+        "src/pages/SignUpFlowsPage/flows/Stripe/Screens/StripeInfo.jsx",
+        "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.jsx",
+        "src/pages/SignUpFlowsPage/flows/Stripe/Screens/Password/StripePassword.scss",
+        "src/pages/SubscriptionsPage/index.jsx",
+        "src/pages/SubscriptionsPage/components/CompletePurchaseModal/CompletePurchaseModal.jsx",
+        "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+        "src/pages/SuccessResetPasswordPage/SuccessResetPassword.scss",
+        "src/pages/SuccessResetPasswordPage/index.jsx"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 16,
+      "files": [
+        "src/pages/UpgradePage/index.jsx",
+        "src/pages/UpgradePage/components/UpgradePageContent/UpgradePageContent.jsx",
+        "src/helpers/b64ToFile.js",
+        "src/helpers/bulkSaveWSColors.js",
+        "src/helpers/checkIsBGRemovable.js",
+        "src/helpers/extractUTMParams.js",
+        "src/helpers/fetchWithoutAuth.js",
+        "src/helpers/fileHelpers.js"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    },
+    {
+      "batch_id": 17,
+      "files": [
+        "src/helpers/getFileFormat.js",
+        "src/helpers/getFlowInfo.js",
+        "src/helpers/getPlanName.js",
+        "src/helpers/getRedirectProjectUrl.js",
+        "src/helpers/getUrlParam.js",
+        "src/helpers/isNeedRedirectAccounts.js",
+        "src/helpers/isUserAuthorized.js",
+        "src/helpers/trackAnalyticsEvents.js"
+      ],
+      "file_count": 8,
+      "status": "pending"
+    }
+  ],
+  "batch_size": 8,
+  "num_batches": 17,
+  "config_contents": {
+    "package.json": "{\n  \"name\": \"accounts\",\n  \"private\": true,\n  \"version\": \"0.44.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite --port 5002\",\n    \"devBuild\": \"node dev\",\n    \"build\": \"BUILD_ENV=dev vite build\",\n    \"build:production\": \"BUILD_ENV=production vite build\",\n    \"build:staging\": \"BUILD_ENV=staging vite build\",\n    \"build:staging-2\": \"BUILD_ENV=staging-2 vite build\",\n    \"build:staging-3\": \"BUILD_ENV=staging-3 vite build\",\n    \"lint\": \"eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0\",\n    \"preview\": \"vite preview\",\n    \"version\": \"echo $npm_package_version\"\n  },\n  \"dependencies\": {\n    \"@sentry/vite-plugin\": \"^3.2.2\",\n    \"@stripe/react-stripe-js\": \"^2.7.3\",\n    \"@stripe/stripe-js\": \"^4.1.0\",\n    \"mobx\": \"^6.7.0\",\n    \"mobx-react-lite\": \"^3.4.0\",\n    \"react\": \"^18.2.0\",\n    \"react-dom\": \"^18.2.0\",\n    \"react-google-recaptcha\": \"^3.1.0\",\n    \"react-router-dom\": \"^6.23.1\"\n  },\n  \"devDependencies\": {\n    \"@originjs/vite-plugin-federation\": \"^1.3.5\",\n    \"@vitejs/plugin-react\": \"^4.2.1\",\n    \"eslint\": \"^8.57.0\",\n    \"eslint-plugin-react\": \"^7.34.1\",\n    \"eslint-plugin-react-hooks\": \"^4.6.0\",\n    \"eslint-plugin-react-refresh\": \"^0.4.6\",\n    \"vite\": \"^5.2.0\"\n  }\n}"
+  },
+  "readme_content": "# React + Vite\n\nThis template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.\n\nCurrently, two official plugins are available:\n\n- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh\n- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh"
+}

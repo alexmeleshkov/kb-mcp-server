@@ -1,0 +1,1387 @@
+{
+  "access": {
+    "columns": [
+      {
+        "name": "access.id",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "access.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "access.create_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "access.source_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "access.source_name",
+        "type": "varchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "access.fan_id_source_beneficiary",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "access.fan_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "access.card_number",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "access.entry_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "access.point_of_entry",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "access.product_id",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "access.product_start_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "access.product_description",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 100
+      },
+      {
+        "name": "access.product_competition",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "access.product_opponent_name",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "access.product_season",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "access.product_location",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "access.ticket_product_id",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      }
+    ],
+    "row_count": 3674477
+  },
+  "communication": {
+    "columns": [
+      {
+        "name": "communication.id",
+        "type": "uniqueidentifier",
+        "nullable": false
+      },
+      {
+        "name": "communication.list_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "communication.external_list_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "communication.fan_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "communication.source",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "communication.communicationdescription",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 2000
+      },
+      {
+        "name": "communication.bounce_reason",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "communication.unsubscribe_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.open_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.click_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.sent_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.email",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "communication.mobile",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "communication.arrivaldate",
+        "type": "datetime",
+        "nullable": false
+      },
+      {
+        "name": "communication.modifieddate",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.campaign_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "communication.channel",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 20
+      },
+      {
+        "name": "communication.list_start_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.list_end_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.commit_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.campaign_name",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "communication.response_target",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "communication.campaign_start_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.campaign_end_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "communication.communication_description",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 2000
+      }
+    ],
+    "row_count": 11838078
+  },
+  "fan": {
+    "columns": [
+      {
+        "name": "fan.id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "fan.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan.create_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "fan.name_title",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan.name_initials",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan.name_first",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.name_last",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.address_organisation",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.gender",
+        "type": "char",
+        "nullable": true,
+        "max_length": 1
+      },
+      {
+        "name": "fan.dob",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "fan.address_1",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.address_2",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.address_3",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.address_4",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.address_5",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.address_postalcode",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.address_country",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.distance_from_club",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "fan.email",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan.phone_day",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan.phone_eve",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan.phone_mobile",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan.deceased",
+        "type": "bit",
+        "nullable": true
+      }
+    ],
+    "row_count": 473247
+  },
+  "fan_attribute": {
+    "columns": [
+      {
+        "name": "fan_attribute.fan_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "fan_attribute.attribute_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "fan_attribute_create_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_attribute_update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_attribute.name",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_attribute.type",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 10
+      },
+      {
+        "name": "fan_attribute.value",
+        "type": "sql_variant",
+        "nullable": true
+      }
+    ],
+    "row_count": 14169881
+  },
+  "fan_gdpr": {
+    "columns": [
+      {
+        "name": "fan_gdpr.fan_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "fan_gdpr.activity_scale",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_gdpr.last_email_opened",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_gdpr.last_email_clicked",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_gdpr.last_trans_tixmemsoc",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_gdpr.last_trans_mer",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_gdpr.last_source_update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_gdpr.last_sso_active_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_gdpr.country",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 10
+      }
+    ],
+    "row_count": 473247
+  },
+  "fan_permission": {
+    "columns": [
+      {
+        "name": "fan_permission.fan_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "fan_permission_source.fan_id_source",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission.source_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "fan_permission.source_name",
+        "type": "varchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission.channel",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission.name",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission.optin",
+        "type": "varchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      }
+    ],
+    "row_count": 2428081
+  },
+  "fan_permission_source": {
+    "columns": [
+      {
+        "name": "fan_permission_source.fan_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "fan_permission_source.fan_id_source",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission_source.source_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "fan_permission_source.source_name",
+        "type": "varchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission_source.channel",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission_source.name",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission_source.optin",
+        "type": "varchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_permission_source.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      }
+    ],
+    "row_count": 4205890
+  },
+  "fan_source": {
+    "columns": [
+      {
+        "name": "fan_source.source_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "fan_source.source_name",
+        "type": "varchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "fan_source.fan_id_source",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "fan_source.fan_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "fan_source.create_datetime",
+        "type": "datetime",
+        "nullable": false
+      },
+      {
+        "name": "fan.source_update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_source.name_title",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_source.name_initials",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_source.name_first",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.name_last",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.address_organisation",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.gender",
+        "type": "char",
+        "nullable": true,
+        "max_length": 1
+      },
+      {
+        "name": "fan_source.dob",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "fan_source.address_1",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.address_2",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.address_3",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.address_4",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.address_5",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.address_postalcode",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.address_country",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.distance_from_club",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "fan_source.email",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "fan_source.phone_day",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_source.phone_eve",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "fan_source.phone_mobile",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      }
+    ],
+    "row_count": 964651
+  },
+  "loyalty": {
+    "columns": [
+      {
+        "name": "loyalty.id",
+        "type": "uniqueidentifier",
+        "nullable": false
+      },
+      {
+        "name": "loyalty.order_id",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "loyalty.source_transaction_id",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "loyalty.source_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "loyalty.source_name",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 200
+      },
+      {
+        "name": "loyalty.fan_id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "loyalty.fan_id_source",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "loyalty.create_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "loyalty.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "loyalty.purchase_datetime",
+        "type": "datetime",
+        "nullable": false
+      },
+      {
+        "name": "loyalty.award_datetime",
+        "type": "datetime",
+        "nullable": false
+      },
+      {
+        "name": "loyalty.award_type",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 200
+      },
+      {
+        "name": "loyalty.award_value",
+        "type": "money",
+        "nullable": true
+      },
+      {
+        "name": "loyalty.award_amount",
+        "type": "money",
+        "nullable": true
+      },
+      {
+        "name": "loyalty.award_status",
+        "type": "varchar",
+        "nullable": false,
+        "max_length": 9
+      },
+      {
+        "name": "loyalty.currency",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "loyalty.product_id",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "loyalty.product_units",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "loyalty.product_price",
+        "type": "money",
+        "nullable": false
+      },
+      {
+        "name": "loyalty.promotion_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "loyalty.promotion_name",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 200
+      },
+      {
+        "name": "loyalty.scheme_level_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "loyalty.scheme_level_name",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 200
+      }
+    ],
+    "row_count": 0
+  },
+  "membership": {
+    "columns": [
+      {
+        "name": "membership.id",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "membership.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "membership.create_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "membership.source_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "membership.source_name",
+        "type": "varchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "membership.fan_id_source_beneficiary",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "membership.fan_id_source_purchaser",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "membership.fan_id_beneficiary",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "membership.fan_id_purchaser",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "membership.join_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "membership.start_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "membership.end_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "membership.product_id",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "membership.product_description",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 200
+      },
+      {
+        "name": "membership.product_band",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "membership.product_category",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 200
+      },
+      {
+        "name": "membership.purchase_channel",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "membership.transaction_datetime",
+        "type": "smalldatetime",
+        "nullable": false
+      },
+      {
+        "name": "membership.transaction_mop",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "membership.transaction_price",
+        "type": "money",
+        "nullable": true
+      },
+      {
+        "name": "membership.currency",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "membership.transaction_type",
+        "type": "int",
+        "nullable": true
+      }
+    ],
+    "row_count": 128369
+  },
+  "merchandise": {
+    "columns": [
+      {
+        "name": "merchandise.id",
+        "type": "varchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.order_id",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.create_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.source_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "merchandise.source_name",
+        "type": "varchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.fan_id_source_beneficiary",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.fan_id_source_purchaser",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.fan_id_beneficiary",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.fan_id_purchaser",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.transaction_datetime",
+        "type": "datetime",
+        "nullable": false
+      },
+      {
+        "name": "merchandise.currency",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.product_price",
+        "type": "money",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.product_units",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.transaction_price",
+        "type": "money",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.order_value",
+        "type": "money",
+        "nullable": true
+      },
+      {
+        "name": "merchandise.product_id",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.product_name",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 200
+      },
+      {
+        "name": "merchandise.product_category",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 200
+      },
+      {
+        "name": "merchandise.product_subcategory",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "merchandise.product_description1",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 200
+      },
+      {
+        "name": "merchandise.product_description2",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 200
+      },
+      {
+        "name": "merchandise.product_size",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 20
+      },
+      {
+        "name": "merchandise.purchase_channel",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.transaction_location",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "merchandise.transaction_mop",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      }
+    ],
+    "row_count": 872489
+  },
+  "other": {
+    "columns": [
+      {
+        "name": "fan.id",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "othersources.productid",
+        "type": "uniqueidentifier",
+        "nullable": false
+      },
+      {
+        "name": "othersources.sourceid",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "othersources.fileid",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "othersources.filepath",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 500
+      },
+      {
+        "name": "othersources.filename",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "othersources.fan_attribute_name",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "othersources.fan_id_source_beneficiary",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "othersources.create_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "othersources.id",
+        "type": "uniqueidentifier",
+        "nullable": true
+      }
+    ],
+    "row_count": 136147
+  },
+  "ticket": {
+    "columns": [
+      {
+        "name": "ticket.id",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.booking_id",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.create_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "ticket.update_datetime",
+        "type": "datetime",
+        "nullable": true
+      },
+      {
+        "name": "ticket.source_id",
+        "type": "int",
+        "nullable": false
+      },
+      {
+        "name": "ticket.source_name",
+        "type": "varchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.fan_id_source_purchaser",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.fan_id_source_beneficiary",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.fan_id_beneficiary",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "ticket.fan_id_purchaser",
+        "type": "int",
+        "nullable": true
+      },
+      {
+        "name": "ticket.transaction_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "ticket.currency",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.transaction_price",
+        "type": "money",
+        "nullable": true
+      },
+      {
+        "name": "ticket.product_id",
+        "type": "nvarchar",
+        "nullable": false,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.product_description",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 100
+      },
+      {
+        "name": "ticket.product_start_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "ticket.product_category",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.product_competition",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.product_end_datetime",
+        "type": "smalldatetime",
+        "nullable": true
+      },
+      {
+        "name": "ticket.product_location",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.product_opponent_name",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.product_season",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.product_type",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.location_area",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.location_block",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 100
+      },
+      {
+        "name": "ticket.location_row",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.location_seat",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.location_stand",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.price_band",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 255
+      },
+      {
+        "name": "ticket.price_class",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.purchase_channel",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.transaction_mop",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      },
+      {
+        "name": "ticket.transaction_type",
+        "type": "nvarchar",
+        "nullable": true,
+        "max_length": 50
+      }
+    ],
+    "row_count": 3692568
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "project_id": "ac-module",
+  "project_name": "Accounts Module (ac-module)",
+  "project_path": "C:/work/kb-mcp-server/docs/to scan/ac-module",
+  "technologies": [
+    "react",
+    "mobx",
+    "vite",
+    "stripe",
+    "react-router-dom",
+    "react-google-recaptcha",
+    "aws-s3",
+    "aws-cloudfront",
+    "vite-plugin-federation",
+    "sentry"
+  ],
+  "features": [
+    "user-login",
+    "user-registration",
+    "password-reset",
+    "invite-based-signup",
+    "stripe-user-signup",
+    "onboarding-flow",
+    "subscription-purchase",
+    "plan-selection",
+    "analytics-tracking",
+    "module-federation",
+    "stepper-navigation"
+  ],
+  "ui_features": [
+    "sign-up-flow-ui",
+    "onboarding-ui",
+    "login-page-ui",
+    "plans-page-ui",
+    "payment-form-ui",
+    "public-layout"
+  ],
+  "languages": [
+    "javascript"
+  ],
+  "architecture_pattern": "modular_monolith",
+  "key_files": [
+    "src/App.jsx",
+    "src/Routs.jsx",
+    "vite.config.js",
+    "src/pages/SignUpFlowsPage/index.jsx",
+    "src/pages/SignUpFlowsPage/flows/Onboarding/OnboardingFlow.jsx",
+    "src/global_components/SubscriptionsContent/SubscriptionsContent.jsx",
+    "src/pages/SubscriptionsPage/components/SubscriptionsForm/SubscriptionsForm.jsx",
+    "src/Hooks/useStepper.jsx",
+    "src/Hooks/useStepperSession.jsx",
+    "src/Hooks/useCaptcha.jsx"
+  ],
+  "key_patterns": [
+    "Module Federation remote exposing 8 pages and consuming 3 remote modules (libModule, uiModule, proxyModule)",
+    "Flow dispatcher pattern: single SignUpFlowsPage routes to 5 different flow wrappers based on URL/context",
+    "useStepper + useStepperSession: bounded step navigation with optional sessionStorage persistence",
+    "MobX observer() wrapping at page/form level for reactive userStore and modalStore subscriptions",
+    "Auth-aware analytics: trackAnalyticsEvents selects fetch function based on current login state",
+    "Logo upload pipeline: file type detection, AWSManager S3 upload, secure URL, sessionStorage persistence",
+    "Stripe CardElement with dual-path handling: new user signup+payment vs existing user upgrade",
+    "isDummy captcha flag in useCaptcha for environment-aware disabling without code comments"
+  ]
+}

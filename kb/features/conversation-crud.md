@@ -1,21 +1,19 @@
 # Conversation CRUD
 
-**uses**: [[postgresql]], [[fastapi]], [[react-hooks]]
+**uses**: [[fastapi]], [[postgresql]], [[psycopg2]], [[react-hooks]], [[typescript]]
 
 ---
 
 ## Overview
 
-Full CRUD operations for conversation management with user-scoped access control, PostgreSQL persistence, and React state management. Enables users to create, retrieve, update, and delete conversations with message history.
+Full CRUD management for named conversations stored in RDS PostgreSQL, with a parallel in-memory LRU store for active LLM context. Conversations are user-scoped (JWT auth required), auto-titled from the first message, and listed/deleted in the sidebar. A dual-storage model keeps RDS as the persistence layer while `ConversationStore` (in-memory) manages LLM context.
 
 **Key characteristics**:
-- User-scoped access (users can only access their own conversations)
-- PostgreSQL storage with cascade delete (deleting conversation removes all messages)
-- Connection pooling with psycopg2.pool.SimpleConnectionPool
-- RESTful API with FastAPI
-- Optimistic UI updates in React
-- Conversation listing with pagination
-- Message threading within conversations
+- Dual storage: RDS for persistence, `ConversationStore` (OrderedDict LRU) for LLM history
+- Auto-title: first 50 chars of user's first message (+ "..." if truncated)
+- Max 100 in-memory conversations with LRU eviction (MAX_CONVERSATIONS = 100)
+- Max 50 messages per in-memory conversation (MAX_MESSAGES_PER_CONVERSATION = 50)
+- Sorted by `updated_at DESC`, limited to 50 conversations per list query
 
 ---
 
@@ -24,235 +22,138 @@ Full CRUD operations for conversation management with user-scoped access control
 ```
 backend/app/
   api/
-    conversation_routes.py  # REST API endpoints
+    conversation_routes.py     # REST endpoints: CRUD + message listing
   services/
-    app_data.py            # Conversation CRUD implementation
-    conversations.py       # Conversation service wrapper
-  models/
-    database.py            # Conversation and ConversationMessage models
-
+    app_data.py                # AppDataService — psycopg2 pool CRUD
+    conversations.py           # ConversationStore — in-memory LRU for LLM context
 frontend/src/
+  services/
+    api.ts                     # getConversations(), deleteConversation(), getConversation()
   components/
-    SidebarTabs.tsx        # Conversation list UI
-  hooks/
-    useChat.ts             # Conversation state management
+    SidebarTabs.tsx            # ChatsList component — conversation list and delete
 ```
 
 ---
 
 ## Implementation Patterns
 
-### 1. Conversation Routes (conversation_routes.py)
+### 1. REST API (conversation_routes.py)
 
-**Purpose**: FastAPI REST API for conversation CRUD with JWT authentication
+All routes require `get_current_user` dependency (JWT auth).
 
-**Interface**:
+**Endpoints**:
+- `GET /conversations` → `ConversationListResponse` — user's conversations sorted by `updated_at DESC`, limit 50
+- `POST /conversations` → `ConversationModel` — body: `{"title": "New Chat"}` (optional)
+- `GET /conversations/{id}` → `ConversationWithMessages` — includes all messages
+- `PATCH /conversations/{id}` → `MessageResponse` — body: `{"title": "..."}` update title
+- `DELETE /conversations/{id}` → `MessageResponse` — cascade deletes messages
+- `GET /conversations/{id}/messages` → `List[MessageModel]` — messages only
+
+**User scoping**: `get_conversation(conversation_id, user_id)` always includes `WHERE user_id = %s`. DELETE checks ownership before deleting.
+
+### 2. AppDataService — PostgreSQL Persistence (app_data.py)
+
+**`create_conversation(user_id, title)`**:
+```sql
+INSERT INTO conversations (user_id, title)
+VALUES (%s, %s)
+RETURNING id, user_id, title, created_at, updated_at
+```
+
+**`get_conversations(user_id, limit=50)`**:
+```sql
+SELECT id, user_id, title, created_at, updated_at
+FROM conversations WHERE user_id = %s
+ORDER BY updated_at DESC LIMIT %s
+```
+
+**`delete_conversation(conversation_id, user_id)`**:
+```sql
+DELETE FROM conversations WHERE id = %s AND user_id = %s
+```
+Messages cascade-deleted via FK constraint in `rds_schema.sql`.
+
+**`add_message(conversation_id, role, content, metadata)`**:
+- Inserts into `messages` table
+- Updates `conversations.updated_at = NOW()` in same transaction
+- `metadata` JSON-serialized as string
+
+**`get_all_conversations_admin(limit=200)`**: Joins `conversations` + `app_users` + message count subquery — admin-only, no user_id filter.
+
+**Connection pattern**: Each method calls `_get_connection()` (returns from pool), does work, calls `_put_connection()` in `finally` block. Rollback on exception.
+
+### 3. ConversationStore — In-Memory LRU (conversations.py)
+
+**Purpose**: Maintains LLM conversation history across requests (Claude needs prior turns for context). Separate from RDS to avoid latency overhead on every streaming token.
+
+**Constants**:
 ```python
-@router.get("/conversations")
-async def get_user_conversations(current_user: dict = Depends(require_auth)) -> dict
-
-@router.get("/conversations/{conversation_id}")
-async def get_conversation(conversation_id: str, current_user: dict = Depends(require_auth)) -> dict
-
-@router.delete("/conversations/{conversation_id}")
-async def delete_conversation(conversation_id: str, current_user: dict = Depends(require_auth)) -> dict
+MAX_CONVERSATIONS = 100
+MAX_MESSAGES_PER_CONVERSATION = 50
 ```
 
-**All Behaviors**:
-- GET /conversations: Returns user's conversations ordered by updated_at DESC
-- GET /conversations/{id}: Returns single conversation with all messages
-- DELETE /conversations/{id}: Cascade deletes conversation and messages
-- User-scoped access (filtered by user_id from JWT)
-- 404 Not Found if conversation doesn't exist or doesn't belong to user
-- Returns conversation objects with id, title, created_at, updated_at, messages
+**`ConversationStore`**: `OrderedDict[UUID, Conversation]` — LRU via `move_to_end()` on access, `popitem(last=False)` on eviction.
 
----
-
-### 2. App Data Service (app_data.py)
-
-**Purpose**: PostgreSQL-backed CRUD service for conversations and messages
-
-**Interface**:
+**`get_history_for_llm(max_messages=20)`** — formats for Claude API:
 ```python
-class AppDataService:
-    def create_conversation(user_id: str, title: str = "New Chat") -> Optional[dict]
-    def get_conversations(user_id: str, limit: int = 50) -> list[dict]
-    def get_conversation(conversation_id: str, user_id: str) -> Optional[dict]
-    def update_conversation_title(conversation_id: str, user_id: str, title: str) -> bool
-    def delete_conversation(conversation_id: str, user_id: str) -> bool
+[{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]
+```
+For assistant messages with executed queries, appends summary: `"[Queries executed: SELECT ...(...rows); ...]"`.
 
-    def add_message(conversation_id: str, role: str, content: str, metadata: dict = None) -> Optional[dict]
-    def get_messages(conversation_id: str, limit: int = 100) -> list[dict]
+**Global singleton**: `conversation_store = ConversationStore()` — module-level instance.
+
+### 4. Stream Route Integration (routes.py)
+
+In `stream_chat()`, the dual-storage write pattern:
+1. Verify JWT → get `user_id`
+2. Check if `chat_request.conversation_id` belongs to user (RDS lookup)
+3. If no conversation: `app_data.create_conversation(user_id, title)` — title = first 50 chars of message
+4. Save user message: `app_data.add_message(pg_conversation_id, "user", message)`
+5. Get in-memory: `conversation_store.get_or_create(chat_request.conversation_id)`
+6. Get LLM history: `conversation.get_history_for_llm(max_messages=10)`
+7. After done event: save assistant response to both RDS and in-memory store
+
+---
+
+## Dependencies
+
+**Backend Python packages**:
+- `psycopg2` (with pool) — connection pooling for RDS
+
+**Database schema** (rds_schema.sql):
+```sql
+CREATE TABLE conversations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES app_users(id) ON DELETE CASCADE,
+    title VARCHAR(500) NOT NULL DEFAULT 'New Chat',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE,
+    role VARCHAR(20) NOT NULL,    -- 'user' or 'assistant'
+    content TEXT NOT NULL,
+    metadata JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
 ```
 
-**Complete Flow - Create Conversation**:
-1. Get connection from pool
-2. Execute: INSERT INTO conversations (user_id, title) VALUES (%s, %s) RETURNING *
-3. Fetch result row
-4. Commit transaction
-5. Return dict with id (cast to str), user_id, title, created_at.isoformat(), updated_at.isoformat()
-6. On exception: rollback, log error, return None
-7. Finally: close cursor, return connection to pool
+---
 
-**Complete Flow - Get Conversations**:
-1. Get connection from pool
-2. Execute: SELECT * FROM conversations WHERE user_id = %s ORDER BY updated_at DESC LIMIT %s
-3. Fetch all rows
-4. For each row: convert to dict with UUIDs cast to str, dates to isoformat()
-5. Return list of conversation dicts
-6. Finally: close cursor, return connection
+## Error Handling
 
-**Complete Flow - Delete Conversation**:
-1. Get connection from pool
-2. Execute: DELETE FROM conversations WHERE id = %s AND user_id = %s
-3. Check cursor.rowcount > 0 (row was deleted)
-4. Commit transaction
-5. Return True if deleted, False otherwise
-6. On exception: rollback, log error, return False
-7. Finally: close cursor, return connection
-
-**Complete Flow - Add Message**:
-1. Get connection from pool
-2. Execute: INSERT INTO conversation_messages (conversation_id, role, content, metadata) VALUES (%s, %s, %s, %s) RETURNING *
-3. Fetch result row
-4. Update conversation updated_at: UPDATE conversations SET updated_at = NOW() WHERE id = %s
-5. Commit transaction
-6. Return message dict
-7. On exception: rollback, log error, return None
-
-**All Behaviors**:
-- User-scoped access enforced by user_id in WHERE clauses
-- Cascade delete via foreign key constraint (ON DELETE CASCADE)
-- Automatic updated_at timestamp on message add
-- Connection pooling for concurrent requests
-- Transaction management (commit on success, rollback on error)
-- UUID to string conversion for JSON serialization
-- Datetime to ISO format conversion
-- Default title "New Chat" for new conversations
-- Limit parameter for pagination (default 50 conversations, 100 messages)
-
-**Error Handling**:
-- psycopg2 exceptions caught, logged, transaction rolled back
-- Returns None or False on error (not raised to caller)
-- Logs include conversation_id and user_id for debugging
+- `get_conversation()` without ownership: returns None → HTTP 404 "Conversation not found"
+- DB unavailable: `AppDataService.is_available` check → HTTP 503 "Data service unavailable"
+- In-memory eviction: LRU silently evicts oldest conversation when `len > MAX_CONVERSATIONS`
+- Message trim: in-memory keeps only last 50 messages per conversation
 
 ---
 
-### 3. Conversation Service (conversations.py)
+## ### db-chat-nl-master Implementation
 
-**Purpose**: Wrapper service for conversation operations (delegates to AppDataService)
-
-**Interface**:
-```python
-class ConversationService:
-    def __init__(app_data_service: AppDataService)
-    def create_conversation(user_id: str, title: str = "New Chat") -> Optional[dict]
-    def get_user_conversations(user_id: str) -> list[dict]
-    def get_conversation(conversation_id: str, user_id: str) -> Optional[dict]
-    def delete_conversation(conversation_id: str, user_id: str) -> bool
-```
-
-**Purpose**: Provides conversation-focused API, delegates to AppDataService
-
----
-
-### 4. Database Models (database.py)
-
-**Purpose**: SQLAlchemy ORM models for conversations and messages
-
-**Interface**:
-```python
-class Conversation(Base):
-    __tablename__ = 'conversations'
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(UUID(as_uuid=True), ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    title = Column(String, default="New Chat")
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    user = relationship("User", back_populates="conversations")
-    messages = relationship("ConversationMessage", back_populates="conversation", cascade="all, delete-orphan")
-
-class ConversationMessage(Base):
-    __tablename__ = 'conversation_messages'
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    conversation_id = Column(UUID(as_uuid=True), ForeignKey('conversations.id', ondelete='CASCADE'), nullable=False)
-    role = Column(String, nullable=False)  # 'user' or 'assistant'
-    content = Column(Text, nullable=False)
-    metadata = Column(JSON, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    conversation = relationship("Conversation", back_populates="messages")
-```
-
-**All Behaviors**:
-- UUID primary keys for conversations and messages
-- Foreign key CASCADE delete (deleting conversation deletes messages)
-- Automatic timestamps (created_at, updated_at)
-- JSON metadata field for extensibility
-- SQLAlchemy relationships for ORM queries
-
----
-
-### 5. Frontend Sidebar (SidebarTabs.tsx)
-
-**Purpose**: React component displaying user's conversation list with delete functionality
-
-**Interface**:
-```typescript
-interface SidebarTabsProps {
-  onSelectConversation?: (id: string) => void;
-  refreshTrigger?: number;
-}
-
-export const SidebarTabs = memo(function SidebarTabs(props): JSX.Element)
-```
-
-**Complete Flow**:
-1. On mount: fetch user's conversations via getConversations()
-2. Display conversations ordered by updated_at (most recent first)
-3. Show title, relative date (Today, Yesterday, N days ago)
-4. User clicks conversation: call onSelectConversation(id)
-5. User clicks delete button: show confirm dialog, call deleteConversation(id)
-6. On delete success: remove from local state optimistically
-7. RefreshTrigger prop change: re-fetch conversations
-
-**All Behaviors**:
-- Memoized component (prevents unnecessary re-renders)
-- Optimistic UI update on delete
-- Relative date formatting
-- Loading state with spinner
-- Empty state message
-- Delete confirmation dialog
-- stopPropagation on delete button (prevents conversation selection)
-
----
-
-## Usage Across Projects
-
-**Used in**:
-- [db-chat-nl-master](../projects/db-chat-nl-master/README.md) - Chat conversation management
-
----
-
-## Related Technologies
-
-- **[PostgreSQL](../technologies/postgresql.md)** - Database storage
-- **[FastAPI](../technologies/fastapi.md)** - REST API framework
-- **[React Hooks](../technologies/react-hooks.md)** - Frontend state management
-
----
-
-## Variants
-
-### Variant 1: PostgreSQL with SQLAlchemy (Current)
-- **When to use**: Standard relational conversation storage
-- **Trade-offs**:
-  - ✅ Pros: ACID transactions, foreign key constraints, familiar SQL
-  - ❌ Cons: Schema rigidity, scaling requires careful indexing
-
-### Variant 2: NoSQL Document Store
-- **When to use**: Highly nested conversation structures, flexible schema
-- **Trade-offs**:
-  - ✅ Pros: Flexible schema, easy nesting, horizontal scaling
-  - ❌ Cons: No foreign key enforcement, eventual consistency
+- Auto-title on stream: conversation created with `message[:50] + "..."` as title inside `stream_chat()`
+- Sidebar shows date relative to now: "Today", "Yesterday", "X days ago", or locale date
+- Delete uses `confirm()` dialog in UI before calling `DELETE /conversations/{id}`
+- Admin view loads up to 200 conversations across all users via `getAdminConversations(200)`
+- Conversation list refreshes on `refreshTrigger` prop change (incremented after new chat)

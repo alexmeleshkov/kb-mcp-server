@@ -1,22 +1,19 @@
 # Natural Language to SQL
 
-**uses**: [[anthropic-claude]], [[postgresql]], [[fastapi]], [[react-hooks]], [[sse]], [[sqlalchemy]]
+**uses**: [[anthropic-claude]], [[fastapi]], [[sse]], [[postgresql]], [[duckdb]]
 
 ---
 
 ## Overview
 
-AI-powered natural language to SQL conversion using Claude API with Tool Use pattern, extended thinking, streaming responses, and few-shot learning. Converts user questions into SQL queries with semantic understanding, error recovery, and clarification requests.
+Core feature that translates natural language questions into SQL queries and executes them against the configured database. Uses Claude Opus 4 (`claude-opus-4-20250514`) with Tool Use for agentic SQL generation and extended thinking (5000 token budget) for complex queries.
 
 **Key characteristics**:
-- Claude API streaming with extended thinking mode
-- Tool Use pattern for SQL execution and clarification
-- Few-shot learning with similarity-based example retrieval
-- Error analysis with contextual suggestions
-- Query validation before execution
-- Heartbeat polling during long queries (prevents 55s Heroku timeout)
-- Conversational memory with conversation_id persistence
-- Server-Sent Events (SSE) for real-time streaming
+- Agentic loop: Claude calls `execute_sql` tool, sees results, and can retry or refine
+- Extended thinking enabled (5000 token budget) for multi-step reasoning
+- Few-shot examples injected per-database (static Ipswich examples + learned from RDS)
+- Conversation history (last 10 messages) provided as context for multi-turn sessions
+- Sample data (3 rows per table) included in every prompt to improve column/value accuracy
 
 ---
 
@@ -25,311 +22,175 @@ AI-powered natural language to SQL conversion using Claude API with Tool Use pat
 ```
 backend/app/
   services/
-    llm.py                  # Claude API integration with streaming
-    chat.py                 # Chat orchestration service
-    learning_store.py       # Few-shot example storage
-    query_intelligence.py   # Query validation and error analysis
-
-frontend/src/
-  hooks/
-    useChat.ts              # Chat state with streaming support
-    useSuggestions.ts       # NL query suggestions
+    llm.py                     # LLMService — main streaming loop, tool handling
+    chat.py                    # ChatService — orchestrator (non-streaming path)
+    query_intelligence.py      # FewShotStore, QueryCache, QueryValidator
+    ipswich_examples.py        # Static domain-specific few-shot examples
+  api/
+    routes.py                  # POST /chat/stream endpoint
+  schemas/
+    chat.py                    # ChatRequest, ChatResponse, QueryResult types
 ```
 
 ---
 
 ## Implementation Patterns
 
-### 1. LLM Service (llm.py)
+### 1. Streaming Tool-Use Loop (llm.py)
 
-**Purpose**: Claude API service with streaming, extended thinking, tool use for SQL execution and clarification, heartbeat polling, and complete system prompt generation.
+**Purpose**: Drives the agentic Claude interaction over SSE, emitting typed events for each stage.
 
-**Interface**:
+**Tool definition**:
 ```python
-class LLMService:
-    def __init__(self)
-    def stream_nl_to_sql(
-        self,
-        question: str,
-        schema: DatabaseSchema,
-        db_service: Any,
-        learning_store: LearningStore,
-        conversation_history: list[dict] = None,
-        max_iterations: int = 5
-    ) -> Generator[dict, None, None]
-    def _build_system_prompt(...) -> str
-    def _build_messages(...) -> list[dict]
-    def _handle_tool_use(...) -> dict
-```
-
-**Complete Flow**:
-1. Build system prompt with schema, glossary, sample data, few-shot examples from learning_store
-2. Configure extended thinking (full budget first iteration, 1/4 on retry to speed up)
-3. Build messages list with conversation history and current question
-4. Stream with anthropic.messages.stream() using claude-3-5-sonnet-20241022
-5. For each streaming event:
-   - thinking_start: Yield {"type": "thinking_start"}
-   - content_block_delta (thinking): Yield {"type": "thinking", "content": delta.delta.thinking}
-   - thinking_end: Yield {"type": "thinking_end"}
-   - content_block_delta (text): Yield {"type": "text", "content": delta.delta.text}
-   - content_block_stop: Process final message for tool use
-6. Handle tool use:
-   - execute_sql: Validate query, execute in thread pool with timeout, emit heartbeat every 15s, save to learning store on success
-   - ask_clarification: Yield clarification request, wait for user selection
-7. Recursively call with tool results if tool use occurred (up to max_iterations)
-8. Yield {"type": "done", "conversation_id": ...}
-
-**All Behaviors**:
-- Extended thinking preview (streaming thought process to UI)
-- Tool calls: execute_sql(query), ask_clarification(question, options)
-- Heartbeat polling every 15s during SQL execution (prevents Heroku H15 error)
-- Query timeout handling with user-friendly messages
-- Error context from QueryValidator for failed queries
-- Few-shot example selection by similarity matching
-- System prompt includes: schema, glossary, sample data, examples, tool definitions
-- Recursive tool use pattern (Claude can execute multiple queries)
-- Conversation memory via conversation_id
-- Token limit: max 4096 output tokens
-- Temperature: 1.0 for creative SQL generation
-
-**Dependencies**:
-- anthropic - Claude API client for streaming
-- concurrent.futures.ThreadPoolExecutor - async SQL execution
-- time.sleep() - heartbeat polling during query execution
-
-**Error Handling**:
-- SQL timeout: "Query execution timed out. Try adding LIMIT or WHERE clause."
-- SQL error: Get contextual suggestions from QueryValidator, include in tool_result
-- API errors: Logged and yielded as error events
-- Validation errors: Blocked queries (UPDATE, DELETE, DROP) return error without execution
-
-**Template Strings**:
-```
-SYSTEM_PROMPT_TEMPLATE (1054 lines):
-You are a SQL expert helping analyze data. Here is the database schema:
-{schema}
-
-Domain terminology:
-{glossary}
-
-Sample data:
-{sample_data}
-
-Similar past queries:
-{few_shot_examples}
-
-Your tools:
-- execute_sql: Run SQL queries
-- ask_clarification: Ask user for clarification when question is ambiguous
-
-Critical instructions:
-- Use tool execute_sql to run queries, not markdown code blocks
-- Call ask_clarification if multiple possible interpretations exist
-- Remember context from conversation history
-```
-
-**Constants and Configuration**:
-- MAX_OUTPUT_TOKENS = 4096
-- TEMPERATURE = 1.0
-- EXTENDED_THINKING_BUDGET = 10000 tokens (first try), 2500 tokens (retry)
-- HEARTBEAT_INTERVAL = 15 seconds (prevents Heroku 55s timeout)
-- MAX_ITERATIONS = 5 (tool use recursion limit)
-
----
-
-### 2. Chat Service (chat.py)
-
-**Purpose**: Orchestrates NL-to-SQL conversation flow by integrating LLM service, database service, learning store, and SSE streaming.
-
-**Interface**:
-```python
-class ChatService:
-    def __init__(self, llm_service: LLMService, db_service: DatabaseService, learning_store: LearningStore)
-    def stream_chat(
-        self,
-        question: str,
-        conversation_history: list[dict] = None,
-        conversation_id: str = None
-    ) -> Generator[str, None, None]
-```
-
-**Complete Flow**:
-1. Get schema from database service
-2. Call llm_service.stream_nl_to_sql() with question, schema, db_service, learning_store, conversation_history
-3. For each event from LLM service:
-   - Format as SSE: "data: {json}\n\n"
-   - Yield to client
-4. On completion, persist conversation if needed
-
-**All Behaviors**:
-- SSE streaming (text/event-stream content type)
-- Event types: thinking_start, thinking, thinking_end, text, tool_start, tool_result, done, error, heartbeat
-- Conversation persistence via conversation_id
-- Error propagation to client
-
----
-
-### 3. Learning Store (learning_store.py)
-
-**Purpose**: Persistent storage for successful SQL patterns with similarity matching, usage tracking, and error pattern detection.
-
-**Interface**:
-```python
-class LearningStore:
-    def __init__(self, database_id: str, database_type: str)
-    def add_successful_query(question: str, sql_query: str, execution_time_ms: int, row_count: int)
-    def get_similar_examples(question: str, max_examples: int = 3) -> list[dict]
-    def get_error_patterns() -> list[str]
-```
-
-**Similarity Algorithm**:
-```
-1. Tokenize question: words = question.lower().split()
-2. For each stored query:
-   a. Tokenize stored question
-   b. Calculate weighted overlap:
-      - Common words: +1 point each
-      - SQL keywords (select, where, count): +3 points each
-      - Table names matched: +5 points each
-   c. Add usage boost: score += log(usage_count + 1)
-3. Sort by score descending
-4. Return top N
-```
-
----
-
-### 4. Query Intelligence (query_intelligence.py)
-
-**Purpose**: Query validation, caching, and error analysis with contextual suggestions.
-
-**Interface**:
-```python
-class QueryValidator:
-    def validate(sql_query: str) -> tuple[bool, str]
-    def get_error_context(error: str, sql_query: str) -> str
-
-class QueryCache:
-    def __init__(max_size: int = 100)
-    def get(question: str) -> Optional[dict]
-    def set(question: str, result: dict)
-```
-
-**Error Patterns**:
-```
-- "syntax error" → "Check SQL syntax. Common issues: missing commas, unclosed quotes."
-- "column does not exist" → Extract column name, find similar columns (Levenshtein < 3), suggest alternatives
-- "timeout" → "Query too complex. Try: 1) Add LIMIT, 2) Simplify joins, 3) Use WHERE to filter"
-- "division by zero" → "Check for NULL or zero values in denominator"
-```
-
----
-
-### 5. Frontend Chat Hook (useChat.ts)
-
-**Purpose**: React hook managing chat state with SSE streaming, extended thinking preview, tool use tracking, and clarification handling.
-
-**Interface**:
-```typescript
-interface UseChatResult {
-  messages: ChatMessage[];
-  streamingState: StreamingState;
-  sendUserMessage: (content: string) => Promise<void>;
-  selectClarificationOption: (option: string) => void;
-  loadConversation: (id: string) => Promise<void>;
-  // ... other methods
+execute_sql_tool = {
+    "name": "execute_sql",
+    "description": "Execute a SQL query against the database.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "The SQL query to execute"}
+        },
+        "required": ["query"]
+    }
 }
-
-export function useChat(): UseChatResult
 ```
 
-**Complete Flow**:
-1. User calls sendUserMessage(content)
-2. Add user message to messages array immediately (optimistic UI)
-3. Connect to SSE endpoint: POST /chat with content and conversation_id
-4. Process SSE events:
-   - thinking_start: Set isThinking=true, show thinking indicator
-   - thinking: Append to thinkingText, display in UI
-   - text: Append to currentText, display streaming response
-   - tool_start: Show "Executing SQL..." with query preview
-   - tool_result: Show success/error, display results if available
-   - clarification_needed: Show clarification UI with options
-   - done: Add assistant message with full text and executed queries
-5. Handle clarification: user selects option, call sendUserMessage with selection
+**Complete flow** (`process_with_tools_streaming`):
+1. Build system prompt with schema string, sample data, few-shot examples, glossary, error patterns, and schema analysis hints
+2. Call `anthropic.messages.stream()` with `thinking={"type": "enabled", "budget_tokens": 5000}`
+3. For each `RawMessageStreamEvent`:
+   - `thinking_delta` → emit `{"type": "thinking", "content": delta}`
+   - `text_delta` → emit `{"type": "text", "content": delta}`
+   - `tool_use` block → emit `tool_start`, run SQL in `ThreadPoolExecutor` with 45s timeout, emit `tool_result`
+4. If model requests another tool call (retry logic), loop continues
+5. Emit `{"type": "done", "queries": [...], "conversation_id": "..."}` on completion
+6. Heartbeat thread fires every 15 seconds emitting `{"type": "heartbeat"}` — prevents Heroku's 55s response timeout
 
-**All Behaviors**:
-- Real-time SSE streaming with progress indicators
-- Extended thinking preview (shows AI reasoning)
-- SQL query execution tracking (query text, status, results)
-- Clarification UI (multiple-choice questions from AI)
-- Elapsed time counter (updates every 100ms)
-- Progress stages: connecting → thinking → generating_sql → executing_query → processing_results
-- AbortController for stream cancellation
-- Conversation memory (conversationId persisted)
-- User-friendly error messages (timeout, network, connection)
+**SQL execution wrapper** (in `ThreadPoolExecutor`):
+- Submit `execute_sql_func(query)` to `_sql_executor` (max_workers=2)
+- `future.result(timeout=45)` — raises `FuturesTimeoutError` if query exceeds 45s
+- On timeout, emits `tool_result` with error; Claude can then try a simpler query
+
+**All behaviors**:
+- `HEARTBEAT_INTERVAL = 15` seconds (constant in llm.py)
+- `_sql_executor = ThreadPoolExecutor(max_workers=2)` — module-level singleton
+- `serialize_value()` converts `datetime/date → isoformat`, `Decimal → float`, `bytes → utf-8 string`
+- `serialize_rows()` applies `serialize_value` to all cells before JSON encoding
+- Schema passed as `DatabaseSchema.to_compact_string()` — not raw JSON
+
+**Integration points**:
+- Called by `routes.py:stream_chat()` via `llm_service.process_with_tools_streaming(...)`
+- Calls `execute_sql_func` (injected, usually `db_service.execute_query`)
+- Reads from `get_query_cache()`, `get_few_shot_store()`, `get_query_validator()` singletons
+
+**Error handling**:
+- SQL timeout (45s): emits `tool_result` with error, Claude retries
+- JSON serialization errors: `serialize_value` falls back to string representation
+- Stream errors: caught in `routes.py`'s `generate_events()`, emits `error` + `done` events
+
+### 2. Route Handler (routes.py — `POST /chat/stream`)
+
+**Complete flow**:
+1. Optional JWT auth: extracts Bearer token from `Authorization` header, calls `auth_service.verify_token()`
+2. If authenticated: checks/creates PostgreSQL conversation record in RDS via `app_data`
+3. Saves user message to RDS (`app_data.add_message(pg_conversation_id, "user", ...)`)
+4. Gets in-memory conversation from `conversation_store.get_or_create()`
+5. Gets last 10 messages as LLM history via `conversation.get_history_for_llm(max_messages=10)`
+6. Adds user message to in-memory store
+7. Calls `llm_service.process_with_tools_streaming(...)` — iterates SSE events
+8. On `done` event: saves assistant response to RDS, updates in-memory store
+9. Returns `StreamingResponse(generate_events(), media_type="text/event-stream")` with headers `Cache-Control: no-cache`, `Connection: keep-alive`, `X-Accel-Buffering: no`
+
+### 3. Few-Shot Context (query_intelligence.py)
+
+**FewShotStore** — database-specific few-shot example management:
+- `IPSWICH_DATABASE_IDS = {'azure_ipswich', 'ipswich', 'itfc'}` — static examples only for these
+- Priority order: learned (RDS) > static (ipswich_examples.py) > dynamic (session)
+- Weighted word overlap scoring — domain terms like `'hospitality': 4`, `'ballot': 4`, `'ticket': 3`
+- `get_similar_examples(question, max_examples=3)` deduplicates by question text
+
+**QueryCache** — LRU cache (max 100 entries):
+- Key: `md5(normalized_question + ":" + schema_hash)`
+- Cache hit logged at INFO level
+
+**QueryValidator** — schema-based pre-validation:
+- Extracts table/column references from SQL with regex
+- Warns (but doesn't block) if ≤3 potentially missing columns (lets DB give precise error)
+- Blocks if referenced tables don't exist in schema
 
 ---
 
-### 6. Query Suggestions (useSuggestions.ts)
+## Dependencies
 
-**Purpose**: Generate context-aware query suggestions based on schema, history, and user input.
+**Backend Python packages**:
+- `anthropic` — Anthropic Python SDK for Claude API calls
+- `concurrent.futures.ThreadPoolExecutor` — stdlib, SQL execution with timeout
 
-**Interface**:
-```typescript
-export function useSuggestions(
-  tables: TableSchema[],
-  history: QueryHistoryItem[],
-  input: string
-): Suggestion[]
+**Configuration (environment variables)**:
+- `ANTHROPIC_API_KEY` — Claude API key
+- `DB_MODE` — selects database backend (`duckdb`, `azure`, `postgres`)
+
+---
+
+## Integration Points
+
+**Routes** (`routes.py`):
+```python
+for event in llm_service.process_with_tools_streaming(
+    user_question=chat_request.message,
+    schema=schema,
+    execute_sql_func=db_service.execute_query,
+    conversation_history=history,
+    sample_data=sample_data,
+    database_id=db_id,
+    database_type=db_type
+):
+    yield f"data: {json.dumps(event)}\n\n"
 ```
 
-**Suggestion Algorithm**:
-```
-Empty input:
-- "How many [table] are there?"
-- "Show me all [table]"
-- "What is the total [numeric_column]?"
-- Top 3 recent history items
+**Learning integration**: After successful queries, `FewShotStore.add_example()` is called, which persists to `LearningStore` → RDS `learned_queries` table.
 
-Non-empty input:
-- Filter history items matching input
-- Table name matches → count/show suggestions
-- Column name matches → aggregation suggestions
-- Keyword detection:
-  * "how many" → count queries
-  * "show"/"list" → select queries
-  * "top"/"best" → top N queries
-  * "count"/"group" → group by queries
+---
+
+## Usage Examples
+
+### Streaming request
+```http
+POST /chat/stream
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{"message": "How many fans bought tickets in 2024?", "conversation_id": null}
+```
+
+**SSE event sequence**:
+```
+data: {"type": "thinking_start"}
+data: {"type": "thinking", "content": "..."}
+data: {"type": "thinking_end"}
+data: {"type": "tool_start", "tool": "execute_sql", "query": "SELECT COUNT(*) ..."}
+data: {"type": "tool_result", "success": true, "rows": 1, "columns": ["count"], "data": [[4521]]}
+data: {"type": "text", "content": "There were 4,521 fans..."}
+data: {"type": "done", "queries": [...], "conversation_id": "uuid"}
 ```
 
 ---
 
-## Usage Across Projects
+## Security Considerations
 
-**Used in**:
-- [db-chat-nl-master](../projects/db-chat-nl-master/README.md) - Main NL-to-SQL chat application
-
----
-
-## Related Technologies
-
-- **[Claude API](../technologies/anthropic-claude.md)** - AI model for NL understanding
-- **[PostgreSQL](../technologies/postgresql.md)** - Database for query execution
-- **[SSE](../technologies/sse.md)** - Real-time streaming
-- **[FastAPI](../technologies/fastapi.md)** - Backend framework
-- **[React Hooks](../technologies/react-hooks.md)** - Frontend state management
+- All SQL passes through `BaseDatabaseService.validate_query()` before execution — SELECT/WITH only, blocks INSERT/UPDATE/DELETE/DROP/TRUNCATE/ALTER/CREATE/EXEC/GRANT/REVOKE
+- Token auth is optional on `/chat/stream` — unauthenticated requests are allowed but not persisted to RDS
+- SQL execution runs in isolated `ThreadPoolExecutor` thread with 45s hard timeout
 
 ---
 
-## Variants
+## ### db-chat-nl-master Implementation
 
-### Variant 1: Claude Tool Use (Current Implementation)
-- **When to use**: When you need SQL execution integrated into AI conversation flow
-- **Trade-offs**:
-  - ✅ Pros: Natural conversation, error recovery, clarification requests, recursive tool use
-  - ❌ Cons: Token usage, API latency, requires careful prompt engineering
-
-### Variant 2: Text-to-SQL Model (Alternative)
-- **When to use**: When you need faster response or offline capability
-- **Trade-offs**:
-  - ✅ Pros: Lower latency, no API costs, predictable output
-  - ❌ Cons: Less flexible, no conversation memory, limited error recovery
+- Model: `claude-opus-4-20250514` (Claude Opus 4), not configurable at runtime
+- Extended thinking budget: 5000 tokens (hardcoded in llm.py)
+- Heartbeat interval: 15 seconds (constant `HEARTBEAT_INTERVAL`)
+- SQL execution timeout: 45 seconds (`future.result(timeout=45)`)
+- Conversation history window: last 10 messages
+- Sample data per table for prompt context: 3 rows
+- Static few-shot examples active only for database IDs: `azure_ipswich`, `ipswich`, `itfc`
+- Domain glossary loaded from `ipswich_examples.py` for Ipswich databases

@@ -1,5 +1,5 @@
 # KB Project Metadata
-# Used by: generator matching and validation
+# Used by: graph importer (uses: → USES edges, has: → HAS edges)
 
 # ============================================================================
 # IDENTIFICATION
@@ -12,7 +12,7 @@ name: [Project Name]
 # Human-readable name (e.g., "Database Chat NL")
 
 description: [One-line description of what this project does]
-# Brief summary, max 200 chars (e.g., "Chat interface for querying databases with natural language")
+# Brief summary, max 200 chars
 
 status: stable
 # Options: draft | stable | deprecated
@@ -21,31 +21,24 @@ status: stable
 # TECHNOLOGY STACK
 # ============================================================================
 
-# Major technologies (top 5-8) - used for matching user requirements
+# ALL technologies detected in the project — from manifest.frameworks
 uses:
-  - [technology-1]  # e.g., fastapi
-  - [technology-2]  # e.g., postgresql
-  - [technology-3]  # e.g., react-hooks
-  - [technology-4]  # e.g., jwt
-  - [technology-5]  # e.g., docker
+  - [technology-1]
+  - [technology-2]
 
 # ============================================================================
-# RELATIONSHIPS (What this project has)
+# RELATIONSHIPS
 # ============================================================================
 
-# Features and languages - used for matching user requirements to KB entries
+# ALL features (backend + UI) and languages
 has:
-  - [feature-1]    # e.g., authentication
-  - [feature-2]    # e.g., natural-language-sql
-  - [feature-3]    # e.g., data-streaming
-  - [language-1]   # e.g., python
-  - [language-2]   # e.g., typescript
+  - [feature-1]
+  - [ui-feature-1]
+  - [language-1]
 
 # ============================================================================
 # ARCHITECTURE
 # ============================================================================
 
-# Architecture pattern (from architecture.md)
 architecture_pattern: [pattern]
 # Options: layered | microservices | mvc | modular_monolith | event_driven | hexagonal
-

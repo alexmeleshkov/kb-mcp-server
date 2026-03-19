@@ -1,0 +1,82 @@
+{
+  "agent": "kb-entity-writer",
+  "entity_types": ["language"],
+  "worklist": {
+    "python": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "backend/app/main.py": "read",
+        "backend/app/services/llm.py": "read",
+        "backend/app/services/chat.py": "pending",
+        "backend/app/services/auth.py": "read",
+        "backend/app/services/app_data.py": "read",
+        "backend/app/services/database_base.py": "read",
+        "backend/app/services/database.py": "pending",
+        "backend/app/services/database_azure.py": "pending",
+        "backend/app/services/database_pg.py": "pending",
+        "backend/app/services/learning_store.py": "pending",
+        "backend/app/services/query_intelligence.py": "pending",
+        "backend/app/services/tasks.py": "read",
+        "backend/app/services/conversations.py": "pending",
+        "backend/app/api/routes.py": "pending",
+        "backend/app/api/auth_routes.py": "pending",
+        "backend/app/api/conversation_routes.py": "pending",
+        "backend/app/api/admin_routes.py": "pending",
+        "backend/app/core/config.py": "read",
+        "backend/app/schemas/chat.py": "read",
+        "backend/app/models/database.py": "read"
+      },
+      "output_file": "kb/languages/python.md",
+      "output_lines": 177
+    },
+    "typescript": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/App.tsx": "read",
+        "frontend/src/components/ChatContainer.tsx": "pending",
+        "frontend/src/components/ChatInput.tsx": "pending",
+        "frontend/src/components/ChatMessage.tsx": "pending",
+        "frontend/src/components/SidebarTabs.tsx": "pending",
+        "frontend/src/components/AuthPage.tsx": "pending",
+        "frontend/src/components/DataViewer.tsx": "pending",
+        "frontend/src/components/QueryChart.tsx": "pending",
+        "frontend/src/hooks/useAuth.tsx": "read",
+        "frontend/src/hooks/useChat.ts": "read",
+        "frontend/src/hooks/useQueryHistory.ts": "pending",
+        "frontend/src/hooks/useSuggestions.ts": "pending",
+        "frontend/src/services/api.ts": "read",
+        "frontend/src/types/chat.ts": "read"
+      },
+      "output_file": "kb/languages/typescript.md",
+      "output_lines": 170
+    },
+    "css": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "frontend/src/styles/index.css": "read"
+      },
+      "output_file": "kb/languages/css.md",
+      "output_lines": 173
+    },
+    "javascript": {
+      "status": "done",
+      "action": "create",
+      "files": {
+        "src/App.jsx": "read",
+        "src/Routs.jsx": "read",
+        "src/main.jsx": "read",
+        "src/helpers/b64ToFile.js": "read",
+        "src/helpers/bulkSaveWSColors.js": "read",
+        "src/helpers/fetchWithoutAuth.js": "read",
+        "src/helpers/trackAnalyticsEvents.js": "read",
+        "vite.config.js": "read",
+        "dev.js": "read"
+      },
+      "output_file": "kb/languages/javascript.md",
+      "output_lines": 204
+    }
+  }
+}

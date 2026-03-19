@@ -1,0 +1,40 @@
+name: Priya Nair
+role: Frontend Engineer
+team: Product Engineering
+
+contact:
+  github: priya-nair-ui
+  slack: "@priya.nair"
+
+knows:
+  - react
+  - typescript
+  - chartjs
+  - vite
+  - jwt
+  - sse
+  - css
+
+specializations:
+  - Data visualization and charting
+  - Real-time UI with SSE event streams
+  - Authentication flows and protected routing
+  - Responsive dashboard layouts
+
+available_for:
+  - code-review
+  - pair-programming
+  - mentoring
+
+learning:
+  - MobX state management
+  - Module Federation micro-frontends
+
+notes: |
+  Frontend engineer on db-chat-nl-master. Owns the chat interface,
+  data visualization components, and authentication pages. Focused on
+  accessibility and keeping render performance high under streaming updates.
+  Works UTC+5:30, overlaps well with European morning hours.
+
+joined: 2024-09-15
+updated: 2026-03-19

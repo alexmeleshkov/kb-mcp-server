@@ -1,356 +1,173 @@
-# CSS (Cascading Style Sheets)
+# CSS
 
-**Category**: Styling Language
-**Website**: https://www.w3.org/Style/CSS/
-**Documentation**: https://developer.mozilla.org/en-US/docs/Web/CSS
+**Version**: CSS3 (custom properties / variables)
+**Ecosystem**: No preprocessor — plain CSS, single file
+**Typing**: n/a
 
 ---
 
 ## Overview
 
-CSS is the standard language for styling HTML documents. It controls layout, colors, fonts, animations, and responsive design across web pages.
+CSS is used for all visual styling in [[db-chat-nl-master]]. The entire stylesheet is a single file at `frontend/src/styles/index.css`, imported once in `App.tsx`. No CSS modules, no Tailwind, no preprocessor — all selectors are global class-based. The design is built around Ipswich Town Football Club branding (navy primary colors).
 
 ---
 
-## Key Features
+## Characteristics
 
-**Selectors**: Target HTML elements for styling
-**Box Model**: Margin, border, padding, content
-**Flexbox**: One-dimensional layouts
-**Grid**: Two-dimensional layouts
-**Variables**: Reusable values (custom properties)
-**Animations**: Keyframes and transitions
-**Media Queries**: Responsive design
+**Paradigms**:
+- Component-scoped classes (`.sidebar`, `.chat-container`, `.message-bubble`)
+- CSS custom properties (variables) for the entire design token system
+- BEM-adjacent naming (e.g., `.sidebar-header`, `.logo-circle`, `.user-menu`)
 
----
+**Strengths**:
+- Zero build step, no compilation required
+- CSS variables make theme changes a one-line edit in `:root`
+- Works without JS — layout is pure CSS flexbox/grid
 
-## Common Use Cases
+**Weaknesses**:
+- Global namespace — no isolation between components
+- No scoping means class name collisions possible at scale
+- All styles in one large file (single `index.css`)
 
-- **Layout**: Flexbox, Grid, positioning
-- **Typography**: Fonts, sizes, spacing
-- **Colors**: Backgrounds, borders, shadows
-- **Responsive Design**: Mobile-first layouts
-- **Animations**: Transitions, keyframes
-- **Theming**: Dark mode, color schemes
-
----
-
-## Basic Syntax
-
-```css
-/* Selector */
-.my-class {
-  /* Property: value; */
-  color: blue;
-  font-size: 16px;
-  margin: 10px;
-}
-
-/* ID selector */
-#header {
-  background: white;
-}
-
-/* Element selector */
-p {
-  line-height: 1.5;
-}
-
-/* Pseudo-class */
-button:hover {
-  background: lightblue;
-}
-```
+**Learning Curve**: easy
+**Community Size**: very-large
+**Job Market**: good
 
 ---
 
-## Layout
+## Conventions & Style
 
-### Flexbox
-```css
-.container {
-  display: flex;
-  justify-content: space-between;  /* Horizontal alignment */
-  align-items: center;             /* Vertical alignment */
-  gap: 20px;                       /* Space between items */
-}
+### Naming Conventions
 
-.item {
-  flex: 1;  /* Grow to fill space */
-}
-```
+Hyphenated lowercase class names. Component containers are nouns (`.sidebar`, `.chat-messages`, `.message-bubble`), modifiers are suffixed (`.message-bubble.user`, `.message-bubble.assistant`, `.btn-primary`, `.btn-danger`).
 
-### Grid
-```css
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);  /* 3 equal columns */
-  gap: 20px;
-}
+### Design Token System
 
-.grid-item {
-  grid-column: span 2;  /* Take 2 columns */
-}
-```
-
-### Positioning
-```css
-.relative {
-  position: relative;
-  top: 10px;
-  left: 20px;
-}
-
-.absolute {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-
-.fixed {
-  position: fixed;  /* Fixed to viewport */
-  bottom: 20px;
-  right: 20px;
-}
-```
-
----
-
-## CSS Variables
+All colors, spacing, radius, and transitions defined as CSS custom properties in `:root`:
 
 ```css
 :root {
-  --primary-color: #3498db;
-  --spacing: 16px;
-  --border-radius: 4px;
-}
+  /* Ipswich Town Colors */
+  --color-primary: #1a365d;        /* navy — sidebar background */
+  --color-primary-dark: #142850;
+  --color-primary-light: #2c5282;
 
-.button {
-  background: var(--primary-color);
-  padding: var(--spacing);
-  border-radius: var(--border-radius);
-}
+  /* Accent */
+  --color-accent: #3182ce;          /* blue — buttons, links */
+  --color-accent-hover: #2b6cb0;
 
-/* Dark mode */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary-color: #5dade2;
-  }
+  /* Status */
+  --color-success: #38a169;
+  --color-error: #e53e3e;
+  --color-warning: #d69e2e;
+
+  /* Spacing scale */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+
+  /* Border Radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-full: 9999px;   /* pill shape */
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 300ms ease;
 }
 ```
+
+### Best Practices
+
+- All color and spacing references use CSS variables — no hardcoded hex values outside `:root`
+- `box-sizing: border-box` applied globally via `*, *::before, *::after`
+- System font stack used (`-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, ...`) — no external font load
 
 ---
 
-## Responsive Design
+## Package Management
 
-### Media Queries
-```css
-/* Mobile first */
-.container {
-  width: 100%;
-  padding: 10px;
-}
+No package manager required for CSS. The file is directly imported in `App.tsx`:
 
-/* Tablet */
-@media (min-width: 768px) {
-  .container {
-    width: 750px;
-    margin: 0 auto;
-  }
-}
-
-/* Desktop */
-@media (min-width: 1024px) {
-  .container {
-    width: 1000px;
-  }
-}
+```typescript
+import './styles/index.css';
 ```
 
-### Responsive Units
-```css
-/* Relative to font size */
-p {
-  font-size: 1rem;        /* 16px by default */
-  padding: 0.5em;         /* Relative to element font size */
-}
-
-/* Viewport units */
-.hero {
-  height: 100vh;          /* 100% of viewport height */
-  width: 50vw;            /* 50% of viewport width */
-}
-
-/* Responsive font sizing */
-h1 {
-  font-size: clamp(1.5rem, 5vw, 3rem);  /* Min, preferred, max */
-}
-```
-
----
-
-## Animations
-
-### Transitions
-```css
-.button {
-  background: blue;
-  transition: background 0.3s ease;
-}
-
-.button:hover {
-  background: darkblue;
-}
-```
-
-### Keyframes
-```css
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.element {
-  animation: fadeIn 0.5s ease-in-out;
-}
-```
-
----
-
-## Best Practices
-
-**DO**:
-- Use CSS variables for theming
-- Mobile-first responsive design
-- Use flexbox/grid for layouts
-- Minimize specificity conflicts
-- Use semantic class names (BEM, SMACSS)
-- Optimize for performance (avoid expensive selectors)
-
-**DON'T**:
-- Don't use !important (increases specificity)
-- Don't use inline styles (hard to maintain)
-- Don't use IDs for styling (high specificity)
-- Don't overuse absolute positioning
-- Don't forget vendor prefixes for compatibility
+Vite handles the CSS processing in the build pipeline.
 
 ---
 
 ## Common Patterns
 
-### Dark Mode
+### Two-Panel App Layout
+
 ```css
-:root {
-  --bg-color: white;
-  --text-color: black;
+.app {
+  display: flex;
+  height: 100vh;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-color: #1a1a1a;
-    --text-color: white;
-  }
+.sidebar {
+  width: 300px;           /* fixed 300px navy sidebar */
+  background-color: var(--color-bg-sidebar);  /* #1a365d */
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-body {
-  background: var(--bg-color);
-  color: var(--text-color);
+.main-content {
+  flex: 1;
+  overflow: hidden;
 }
 ```
 
-### Card Component
-```css
-.card {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: 20px;
-  transition: box-shadow 0.3s;
-}
+No responsive breakpoints — layout assumes desktop viewport (`body { overflow: hidden }`).
 
-.card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-}
-```
+### Chat Message Bubble Styling
 
-### Loading Spinner
-```css
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+User and assistant messages distinguished via class modifiers on `.message-bubble`:
+- `.message-bubble.user` — right-aligned, accent blue (`var(--color-accent)`) background
+- `.message-bubble.assistant` — left-aligned, white background with border
 
-.spinner {
-  border: 3px solid rgba(0, 0, 0, 0.1);
-  border-top-color: blue;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  animation: spin 1s linear infinite;
-}
-```
+### Sidebar Navigation Tabs
+
+`.sidebar-tabs` uses flex column layout. Active tab state uses a `.active` modifier class applied by React state, toggling `background-color` and `color` to highlight the selected tab against the navy sidebar.
+
+### Loading and Streaming Indicators
+
+`.thinking-indicator` and `.progress-stage` classes animate text display during Claude's extended thinking phase. `.loading-spinner` is a CSS keyframe animation used on the loading gate page (`AuthWrapper` while `isLoading`).
 
 ---
 
-## CSS Frameworks
+## Testing
 
-**Tailwind CSS**: Utility-first CSS
-**Bootstrap**: Component library
-**Bulma**: Flexbox-based framework
-**Material-UI**: Material Design components
-
-**Vanilla CSS Advantages**:
-- No build step
-- Full control
-- No learning curve
-- Better performance (no unused CSS)
+No CSS-specific testing tooling. Visual review only.
 
 ---
 
-## Performance
+## Performance Tips
 
-**Optimization**:
-- Minimize repaints and reflows
-- Use transform/opacity for animations (GPU accelerated)
-- Avoid complex selectors (e.g., `div > p + span`)
-- Use will-change for animations
-- Minify and compress CSS
+1. **Single file**: All ~1000+ lines of CSS loaded in one request — no multiple stylesheet round-trips.
 
-**Critical CSS**:
-```html
-<!-- Inline critical CSS for above-the-fold content -->
-<style>
-  /* Critical styles here */
-</style>
+2. **No @import**: CSS variables avoid repetitive value declarations; no `@import` chains that would block rendering.
 
-<!-- Load rest async -->
-<link rel="preload" href="styles.css" as="style" onload="this.rel='stylesheet'">
-```
+3. **Transitions scoped to properties**: `transition: background-color var(--transition-fast)` instead of `transition: all` to avoid layout-triggering transitions.
 
 ---
 
-## Alternatives
+## Common Libraries by Domain
 
-**Sass/SCSS**: CSS preprocessor (variables, nesting, mixins)
-**Less**: Another CSS preprocessor
-**Styled Components**: CSS-in-JS for React
-**Tailwind**: Utility-first framework
-**CSS Modules**: Scoped CSS
-
-**Why Vanilla CSS**:
-- No build step required
-- Native browser support
-- CSS Variables provide theming
-- Modern CSS is very powerful
+**Styling**:
+- Vanilla CSS only — no Tailwind, no CSS Modules, no styled-components
+- Vite handles the bundling and inlining for production build
 
 ---
 
 ## Related
 
-**Used in projects**: [[db-chat-nl-master]]
-**Technologies often used with**: [[react-hooks]], [[typescript]]
+**Technologies in this language**: [[react]], [[vite]]
+**Projects using this**: [[db-chat-nl-master]]
+**Code snippets**: See `snippets/css/`

@@ -60,9 +60,9 @@ mcp = FastMCP(
     instructions=(
         "Knowledge graph server for the AI Knowledge Base. "
         "Query projects, features, technologies, and code snippets stored in FalkorDB. "
-        "Use search_technologies to discover available technologies, get_project for project details, "
-        "get_feature for feature information, and multi_hop_project_snippets to find "
-        "code examples relevant to a specific project."
+        "Use kb_search for semantic discovery, kb_query for Cypher traversals, "
+        "kb_read_entity to get detailed content for a Technology/Feature/Project "
+        "(optionally scoped to a specific project), and kb_snippet for code examples."
     ),
     host=host,
     port=port,

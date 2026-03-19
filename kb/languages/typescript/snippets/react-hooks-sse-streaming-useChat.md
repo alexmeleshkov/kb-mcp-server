@@ -1,163 +1,40 @@
-# TypeScript + React - Custom Hook for SSE Streaming Chat
+# React SSE Streaming State Machine with AbortController (useChat)
 
-**Language**: TypeScript
+**Language**: typescript
 **Technology**: react-hooks
-**Feature/Pattern**: SSE Streaming with React Hooks, State Management
-**Difficulty**: advanced
-
----
-
-## Prerequisites
-
-**Required Packages**:
-```bash
-npm install react typescript
-npm install --save-dev @types/react
-```
-
-**Required Knowledge**:
-- React hooks (useState, useEffect, useCallback, useRef)
-- TypeScript interfaces and discriminated unions
-- Server-Sent Events (SSE)
-- Async/await patterns
-- AbortController for cancellation
+**Feature**: sse-streaming
+**Source project**: db-chat-nl-master
+**Key files**: frontend/src/hooks/useChat.ts, frontend/src/services/api.ts
 
 ---
 
 ## Overview
 
-This snippet demonstrates a production-ready custom React hook for managing chat state with Server-Sent Events (SSE) streaming. It handles real-time streaming responses, progress tracking, query execution status, thinking indicators, clarification requests, and conversation history.
+A React hook that manages the complete lifecycle of a streaming chat interaction: sending
+a message, consuming Server-Sent Events, tracking 9 distinct event types through a typed
+state machine, running an elapsed-time timer, supporting mid-stream cancellation via
+`AbortController`, handling the clarification flow (where the LLM asks a follow-up
+question), and preserving partial content on error.
 
-Key features:
-- Real-time SSE event processing with discriminated union types
-- Streaming state management with progress stages
-- Query execution tracking with success/error states
-- Elapsed time tracking with intervals
-- Abort controller for cancellation
-- Conversation loading and persistence
-- Error handling with user-friendly messages
+This pattern applies to any React application that streams LLM output via SSE and needs
+richer feedback than a simple loading spinner — for example showing "thinking...",
+"generating SQL...", "executing query..." progress stages as the model works.
 
----
-
-## Implementation
-
-### Basic Usage
+## Code
 
 ```typescript
-import { useChat } from './hooks/useChat';
-
-function ChatComponent() {
-  const {
-    messages,
-    isLoading,
-    error,
-    sendUserMessage,
-    clearChat
-  } = useChat();
-
-  return (
-    <div>
-      {messages.map(msg => (
-        <div key={msg.id}>{msg.content}</div>
-      ))}
-      <button onClick={() => sendUserMessage("Hello!")}>
-        Send
-      </button>
-    </div>
-  );
-}
-```
-
-**Explanation**:
-- The hook provides reactive state for messages, loading, and errors
-- `sendUserMessage` handles SSE streaming automatically
-- Messages update in real-time as events arrive
-
-### Advanced Usage with Streaming State
-
-```typescript
-function AdvancedChatComponent() {
-  const {
-    messages,
-    streamingState,
-    sendUserMessage,
-    cancelStream,
-    selectClarificationOption
-  } = useChat();
-
-  return (
-    <div>
-      {/* Show thinking indicator */}
-      {streamingState.isThinking && (
-        <div className="thinking">
-          <span>Thinking...</span>
-          <p>{streamingState.thinkingText}</p>
-        </div>
-      )}
-
-      {/* Show query execution status */}
-      {streamingState.currentQuery && (
-        <div className={`query-${streamingState.queryStatus}`}>
-          <code>{streamingState.currentQuery}</code>
-          <span>Status: {streamingState.queryStatus}</span>
-        </div>
-      )}
-
-      {/* Show streaming text */}
-      {streamingState.isStreaming && streamingState.currentText && (
-        <div className="streaming">
-          {streamingState.currentText}
-          <span className="elapsed">
-            {(streamingState.elapsedMs / 1000).toFixed(1)}s
-          </span>
-        </div>
-      )}
-
-      {/* Show clarification request */}
-      {streamingState.clarification && (
-        <div className="clarification">
-          <p>{streamingState.clarification.question}</p>
-          {streamingState.clarification.options.map(option => (
-            <button
-              key={option}
-              onClick={() => selectClarificationOption(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Cancel button */}
-      {streamingState.isStreaming && (
-        <button onClick={cancelStream}>Cancel</button>
-      )}
-    </div>
-  );
-}
-```
-
-**Key Points**:
-- `streamingState` provides granular control over UI indicators
-- Progress stages: connecting → thinking → generating_sql → executing_query → processing_results
-- Query status tracks SQL execution: idle → executing → success/error
-- Elapsed time updates every 100ms during streaming
-- Clarification support for interactive queries
-
----
-
-## Complete Example
-
-```typescript
-/**
- * Custom hook for managing chat state with streaming support.
- */
+// frontend/src/hooks/useChat.ts
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { ChatMessage } from '../types/chat';
 import { sendMessageStreaming, StreamEvent, getConversation } from '../services/api';
 
-type ProgressStage = 'connecting' | 'thinking' | 'generating_sql' | 'executing_query' | 'processing_results';
+type ProgressStage =
+  | 'connecting'
+  | 'thinking'
+  | 'generating_sql'
+  | 'executing_query'
+  | 'processing_results';
 
 interface ClarificationRequest {
   question: string;
@@ -177,21 +54,7 @@ interface StreamingState {
   clarification: ClarificationRequest | null;
 }
 
-interface UseChatResult {
-  messages: ChatMessage[];
-  isLoading: boolean;
-  error: string | null;
-  conversationId: string | null;
-  streamingState: StreamingState;
-  sendUserMessage: (content: string) => Promise<void>;
-  clearChat: () => void;
-  cancelStream: () => void;
-  loadConversation: (id: string) => Promise<void>;
-  clearError: () => void;
-  selectClarificationOption: (option: string) => void;
-}
-
-export function useChat(): UseChatResult {
+export function useChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -212,7 +75,7 @@ export function useChat(): UseChatResult {
   const startTimeRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
 
-  // Elapsed time timer
+  // Elapsed-time counter — runs only while isStreaming is true
   useEffect(() => {
     if (streamingState.isStreaming && startTimeRef.current) {
       timerRef.current = window.setInterval(() => {
@@ -226,9 +89,7 @@ export function useChat(): UseChatResult {
       }
     }
     return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+      if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [streamingState.isStreaming]);
 
@@ -241,51 +102,32 @@ export function useChat(): UseChatResult {
 
   const sendUserMessage = useCallback(async (content: string) => {
     if (!content.trim()) return;
-
-    // Cancel any existing stream
     cancelStream();
 
-    // Add user message immediately
-    const userMessage: ChatMessage = {
+    // Optimistic user message
+    setMessages(prev => [...prev, {
       id: crypto.randomUUID(),
       role: 'user',
       content: content.trim(),
       timestamp: new Date().toISOString(),
-    };
-
-    setMessages(prev => [...prev, userMessage]);
+    }]);
     setIsLoading(true);
     setError(null);
 
-    // Create new abort controller
     abortControllerRef.current = new AbortController();
-
-    // Initialize streaming state and timer
     startTimeRef.current = Date.now();
     setStreamingState({
-      isStreaming: true,
-      currentText: '',
-      currentQuery: null,
-      queryStatus: 'idle',
-      isThinking: false,
-      thinkingText: '',
-      elapsedMs: 0,
-      progressStage: 'connecting',
-      clarification: null,
+      isStreaming: true, currentText: '', currentQuery: null,
+      queryStatus: 'idle', isThinking: false, thinkingText: '',
+      elapsedMs: 0, progressStage: 'connecting', clarification: null,
     });
 
-    // Collect the full response
     let fullText = '';
     const executedQueries: Array<{
-      query: string;
-      success: boolean;
-      rows?: number;
-      error?: string;
-      columns?: string[];
-      data?: unknown[][];
+      query: string; success: boolean;
+      rows?: number; error?: string;
+      columns?: string[]; data?: unknown[][];
     }> = [];
-
-    // Capture current conversationId for the closure
     const currentConversationId = conversationId;
 
     try {
@@ -295,55 +137,42 @@ export function useChat(): UseChatResult {
           switch (event.type) {
             case 'thinking_start':
               setStreamingState(prev => ({
-                ...prev,
-                isThinking: true,
-                thinkingText: '',
-                progressStage: 'thinking',
+                ...prev, isThinking: true, thinkingText: '', progressStage: 'thinking',
               }));
               break;
 
             case 'thinking':
               setStreamingState(prev => ({
-                ...prev,
-                thinkingText: prev.thinkingText + (event.content || ''),
+                ...prev, thinkingText: prev.thinkingText + (event.content || ''),
               }));
               break;
 
             case 'thinking_end':
               setStreamingState(prev => ({
-                ...prev,
-                isThinking: false,
-                progressStage: 'generating_sql',
+                ...prev, isThinking: false, progressStage: 'generating_sql',
               }));
               break;
 
             case 'text':
               fullText += event.content;
               setStreamingState(prev => ({
-                ...prev,
-                currentText: fullText,
-                isThinking: false,
-                progressStage: 'processing_results',
+                ...prev, currentText: fullText,
+                isThinking: false, progressStage: 'processing_results',
               }));
               break;
 
             case 'tool_start':
               setStreamingState(prev => ({
-                ...prev,
-                currentQuery: event.query,
-                queryStatus: 'executing',
-                progressStage: 'executing_query',
+                ...prev, currentQuery: event.query,
+                queryStatus: 'executing', progressStage: 'executing_query',
               }));
               break;
 
             case 'tool_result':
               executedQueries.push({
-                query: event.query,
-                success: event.success,
-                rows: event.rows,
-                error: event.error,
-                columns: event.columns,
-                data: event.data,
+                query: event.query, success: event.success,
+                rows: event.rows, error: event.error,
+                columns: event.columns, data: event.data,
               });
               setStreamingState(prev => ({
                 ...prev,
@@ -357,41 +186,26 @@ export function useChat(): UseChatResult {
               break;
 
             case 'done':
-              // Store conversation_id for memory
-              if (event.conversation_id) {
-                setConversationId(event.conversation_id);
-              }
-
-              // Build final message - text only, queries stored separately
-              const assistantMessage: ChatMessage = {
+              if (event.conversation_id) setConversationId(event.conversation_id);
+              setMessages(prev => [...prev, {
                 id: crypto.randomUUID(),
                 role: 'assistant',
                 content: fullText,
                 timestamp: new Date().toISOString(),
                 executedQueries: executedQueries.length > 0 ? executedQueries : undefined,
-              };
-
-              setMessages(prev => [...prev, assistantMessage]);
+              }]);
               startTimeRef.current = null;
               setStreamingState({
-                isStreaming: false,
-                currentText: '',
-                currentQuery: null,
-                queryStatus: 'idle',
-                isThinking: false,
-                thinkingText: '',
-                elapsedMs: 0,
-                progressStage: 'connecting',
-                clarification: null,
+                isStreaming: false, currentText: '', currentQuery: null,
+                queryStatus: 'idle', isThinking: false, thinkingText: '',
+                elapsedMs: 0, progressStage: 'connecting', clarification: null,
               });
               break;
 
             case 'heartbeat':
-              // Keep-alive event - ignore
-              break;
+              break; // Keep-alive — no UI update needed
 
             case 'clarification_needed':
-              // AI is asking for clarification
               setStreamingState(prev => ({
                 ...prev,
                 clarification: {
@@ -404,12 +218,8 @@ export function useChat(): UseChatResult {
               break;
 
             case 'waiting_for_clarification':
-              // Stop streaming, keep clarification visible
               startTimeRef.current = null;
-              setStreamingState(prev => ({
-                ...prev,
-                isStreaming: false,
-              }));
+              setStreamingState(prev => ({ ...prev, isStreaming: false }));
               setIsLoading(false);
               break;
           }
@@ -420,54 +230,34 @@ export function useChat(): UseChatResult {
     } catch (err) {
       startTimeRef.current = null;
       if ((err as Error).name === 'AbortError') {
-        // Stream was cancelled
+        // User cancelled — reset silently
         setStreamingState({
-          isStreaming: false,
-          currentText: '',
-          currentQuery: null,
-          queryStatus: 'idle',
-          isThinking: false,
-          thinkingText: '',
-          elapsedMs: 0,
-          progressStage: 'connecting',
-          clarification: null,
+          isStreaming: false, currentText: '', currentQuery: null,
+          queryStatus: 'idle', isThinking: false, thinkingText: '',
+          elapsedMs: 0, progressStage: 'connecting', clarification: null,
         });
       } else {
-        // Provide user-friendly error messages
         let errorMessage = err instanceof Error ? err.message : 'Failed to send message';
-
-        // Map common errors to friendly messages
         if (errorMessage.includes('timed out') || errorMessage.includes('timeout')) {
-          errorMessage = 'This question needs a lot of data processing. Try being more specific, like "Show top 10..." or "How many... in 2024?"';
+          errorMessage = 'This question needs a lot of data processing. '
+            + 'Try being more specific, like "Show top 10..." or "How many... in 2024?"';
         } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
-          errorMessage = 'Connection was interrupted. This can happen with complex queries. Please try again.';
-        } else if (errorMessage.includes('Stream request failed')) {
-          errorMessage = 'Having trouble connecting. Please try again in a moment.';
+          errorMessage = 'Connection was interrupted. Please try again.';
         }
-
         setError(errorMessage);
-
-        // Add error message if we have partial content
+        // Preserve partial content rather than discarding it
         if (fullText) {
-          const partialMessage: ChatMessage = {
+          setMessages(prev => [...prev, {
             id: crypto.randomUUID(),
             role: 'assistant',
             content: fullText + `\n\n*Error: ${errorMessage}*`,
             timestamp: new Date().toISOString(),
-          };
-          setMessages(prev => [...prev, partialMessage]);
+          }]);
         }
-
         setStreamingState({
-          isStreaming: false,
-          currentText: '',
-          currentQuery: null,
-          queryStatus: 'idle',
-          isThinking: false,
-          thinkingText: '',
-          elapsedMs: 0,
-          progressStage: 'connecting',
-          clarification: null,
+          isStreaming: false, currentText: '', currentQuery: null,
+          queryStatus: 'idle', isThinking: false, thinkingText: '',
+          elapsedMs: 0, progressStage: 'connecting', clarification: null,
         });
       }
     } finally {
@@ -476,157 +266,123 @@ export function useChat(): UseChatResult {
     }
   }, [cancelStream, conversationId]);
 
-  const clearChat = useCallback(() => {
-    cancelStream();
-    startTimeRef.current = null;
-    setMessages([]);
-    setConversationId(null);
-    setError(null);
-    setStreamingState({
-      isStreaming: false,
-      currentText: '',
-      currentQuery: null,
-      queryStatus: 'idle',
-      isThinking: false,
-      thinkingText: '',
-      elapsedMs: 0,
-      progressStage: 'connecting',
-      clarification: null,
-    });
-  }, [cancelStream]);
-
-  // Handle user selecting a clarification option
   const selectClarificationOption = useCallback((option: string) => {
-    // Clear clarification state
-    setStreamingState(prev => ({
-      ...prev,
-      clarification: null,
-    }));
-    // Send the selected option as a user message
+    setStreamingState(prev => ({ ...prev, clarification: null }));
     sendUserMessage(option);
   }, [sendUserMessage]);
 
   const loadConversation = useCallback(async (id: string) => {
     cancelStream();
     setIsLoading(true);
-    setError(null);
-
     try {
       const conversation = await getConversation(id);
       setConversationId(id);
-
-      // Convert conversation messages to chat messages
-      const chatMessages: ChatMessage[] = conversation.messages.map(msg => ({
+      setMessages(conversation.messages.map(msg => ({
         id: msg.id,
         role: msg.role as 'user' | 'assistant',
         content: msg.content,
         timestamp: msg.created_at,
-      }));
-
-      setMessages(chatMessages);
+      })));
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load conversation';
-      setError(errorMessage);
+      setError(err instanceof Error ? err.message : 'Failed to load conversation');
     } finally {
       setIsLoading(false);
     }
   }, [cancelStream]);
 
-  const clearError = useCallback(() => {
-    setError(null);
-  }, []);
-
   return {
-    messages,
-    isLoading,
-    error,
-    conversationId,
-    streamingState,
-    sendUserMessage,
-    clearChat,
-    cancelStream,
-    loadConversation,
-    clearError,
+    messages, isLoading, error, conversationId, streamingState,
+    sendUserMessage, clearChat: useCallback(() => {
+      cancelStream();
+      startTimeRef.current = null;
+      setMessages([]);
+      setConversationId(null);
+      setError(null);
+      setStreamingState({
+        isStreaming: false, currentText: '', currentQuery: null,
+        queryStatus: 'idle', isThinking: false, thinkingText: '',
+        elapsedMs: 0, progressStage: 'connecting', clarification: null,
+      });
+    }, [cancelStream]),
+    cancelStream, loadConversation,
+    clearError: useCallback(() => setError(null), []),
     selectClarificationOption,
   };
 }
 ```
 
----
+## How It Works
 
-## Error Handling
+1. **Typed state machine**: `StreamingState` holds the full UI state. Each SSE event
+   type transitions specific fields. `progressStage` advances through
+   `connecting → thinking → generating_sql → executing_query → processing_results` as
+   events arrive, driving the progress indicator in the UI.
 
-```typescript
-// Error handling in useChat hook
-try {
-  await sendMessageStreaming(content, onEvent, signal, conversationId);
-} catch (err) {
-  if ((err as Error).name === 'AbortError') {
-    // User cancelled - reset streaming state
-    setStreamingState({
-      isStreaming: false,
-      currentText: '',
-      // ... reset other fields
-    });
-  } else {
-    // Map error to user-friendly message
-    let errorMessage = err instanceof Error ? err.message : 'Failed to send message';
+2. **Elapsed-time timer**: A `useEffect` starts a 100ms `setInterval` when
+   `isStreaming` becomes `true` and clears it when `isStreaming` becomes `false`.
+   `startTimeRef` holds the start timestamp (a `useRef` so updates do not trigger
+   re-renders).
 
-    if (errorMessage.includes('timeout')) {
-      errorMessage = 'Query took too long. Try being more specific.';
-    } else if (errorMessage.includes('network')) {
-      errorMessage = 'Connection interrupted. Please try again.';
-    }
+3. **AbortController cancellation**: Each call to `sendUserMessage` creates a fresh
+   `AbortController` and stores it in `abortControllerRef`. `cancelStream()` calls
+   `.abort()` on it, which causes `fetch()` inside `sendMessageStreaming` to throw an
+   `AbortError`. The catch block detects this and resets state silently.
 
-    setError(errorMessage);
+4. **Clarification flow**: When `clarification_needed` arrives, the question and options
+   are placed in `streamingState.clarification`. The UI renders clickable options.
+   `selectClarificationOption(option)` clears the clarification state and calls
+   `sendUserMessage(option)` — the selected option becomes the next user message.
 
-    // Save partial response if available
-    if (fullText) {
-      const partialMessage: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        content: fullText + `\n\n*Error: ${errorMessage}*`,
-        timestamp: new Date().toISOString(),
-      };
-      setMessages(prev => [...prev, partialMessage]);
-    }
-  }
+5. **Partial-content preservation**: If an error occurs mid-stream, `fullText` may
+   already contain several paragraphs of the LLM's response. Rather than discarding
+   them, the catch block appends them to `messages` with the error appended inline.
+
+6. **Heartbeat no-op**: `case 'heartbeat': break` — the 15-second heartbeat events from
+   the backend keep the SSE connection alive but require no UI state change.
+
+## Usage
+
+```tsx
+// frontend/src/components/ChatContainer.tsx
+
+import { useChat } from '../hooks/useChat';
+
+export function ChatContainer() {
+  const {
+    messages, isLoading, error, streamingState,
+    sendUserMessage, clearChat, cancelStream,
+    selectClarificationOption,
+  } = useChat();
+
+  return (
+    <div>
+      {streamingState.isStreaming && (
+        <div>
+          {streamingState.progressStage} — {(streamingState.elapsedMs / 1000).toFixed(1)}s
+          <button onClick={cancelStream}>Cancel</button>
+        </div>
+      )}
+      {streamingState.clarification && (
+        <div>
+          <p>{streamingState.clarification.question}</p>
+          {streamingState.clarification.options.map(opt => (
+            <button key={opt} onClick={() => selectClarificationOption(opt)}>{opt}</button>
+          ))}
+        </div>
+      )}
+      <input onKeyDown={e => {
+        if (e.key === 'Enter') sendUserMessage(e.currentTarget.value);
+      }} />
+    </div>
+  );
 }
 ```
 
-**Common Errors**:
-1. **AbortError**: User cancelled stream - gracefully reset state without showing error
-2. **Timeout**: Query exceeded time limit - suggest more specific query
-3. **Network Error**: Connection interrupted - advise retry
-4. **Stream Request Failed**: Backend unavailable - general connection error
-
----
-
-## Performance Considerations
-
-- **Timer Management**: Elapsed time timer runs every 100ms only during streaming, automatically cleaned up
-- **useCallback Dependencies**: All callbacks memoized with correct dependencies to prevent unnecessary re-renders
-- **Ref Usage**: AbortController and timers stored in refs to avoid triggering re-renders
-- **State Batching**: Multiple state updates in event handlers are batched by React 18+
-- **Memory Management**: Cleanup functions in useEffect prevent memory leaks from intervals
-- **Partial Messages**: Saves partial responses on error to avoid losing user context
-
----
-
-## Security Considerations
-
-- **Input Validation**: Empty messages are rejected before sending
-- **Token Cancellation**: AbortController ensures streams can always be cancelled
-- **Error Sanitization**: User-friendly error messages avoid exposing internal details
-- **UUID Generation**: Uses crypto.randomUUID() for secure message IDs
-- **Conversation ID**: Captured in closure to prevent race conditions with state updates
-
----
-
 ## Related
 
-**Feature**: [[nl-to-sql/claude-tool-use]], [[conversation/postgresql-crud]], [[data-streaming/sse-fastapi]]
-**Technology**: [[react]], [[typescript]]
-**Language**: [[typescript]]
-**Used in projects**: [[db-chat-nl-complete]]
-**Alternative implementations**: [[typescript-sse-client-streaming.md]]
+- Technology: [[react-hooks]]
+- Technology: [[sse]]
+- Technology: [[typescript]]
+- Feature: [[sse-streaming]]
+- Feature: [[chat-interface]]
+- Project: [[db-chat-nl-master]]
